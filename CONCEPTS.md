@@ -129,3 +129,11 @@ A workflow phase that instructs an agent to produce a framed artifact without co
 ## Assumptions Section
 
 The plan section that records unvalidated bets and known unknowns explicitly, including a missing rationale the user declined to supply or a headless run could not ask for. It is the single destination for recorded unknowns, so downstream checks need to accept exactly one shape for them.
+
+## Read Gate
+
+The PreToolUse hook on AskUserQuestion, declared in a skill's SKILL.md frontmatter, that denies a question while required reference reads lack transcript Read evidence. Armed by the skill writing a run-keyed state file at the phase boundary where read obligations begin (Phase 3 entry for ts-doc-review, Phase 2 entry or the resume short-circuit for ts-plan — boundaries every run reaches, dispatch or not), and disarmed by the state file's deletion at run completion, backstopped by frontmatter deregistration on skill exit and mtime staleness for abandoned runs. Prescribed questions carry a `metadata` gate marker so other skills' and improvised questions are never denied. Implemented once in `scripts/gate-questions.py` and configured per skill.
+
+## Read Receipt
+
+The printed acknowledgment line `<path> (<N> lines) read` confirming a required reference was read to EOF, generalizing the subagent bootstrap-ack shape to orchestrator reads. The count is verified against the file on disk, not trusted from transcription. In headless runs, where no question fires, the receipt lines are the only read evidence and travel in the headless envelope.
