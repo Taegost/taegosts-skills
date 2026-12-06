@@ -132,7 +132,7 @@ The plan section that records unvalidated bets and known unknowns explicitly, in
 
 ## Read Gate
 
-Proposed (issue #239 — not yet implemented; U1 spikes the mechanism first): a PreToolUse hook on AskUserQuestion, declared in a skill's SKILL.md frontmatter, that would deny a question while required reference reads lack transcript Read evidence. Armed by the skill writing a run-keyed state file at the phase boundary where read obligations begin (Phase 3 entry for ts-doc-review, Phase 2 entry or the resume short-circuit for ts-plan — boundaries every run reaches, dispatch or not), and disarmed by the state file's deletion at run exit, backstopped by frontmatter deregistration on skill exit and mtime staleness for abandoned runs. Prescribed questions would carry a `metadata` gate marker; unmarked questions matching no prescribed shape pass with an advisory and are never denied — an off-skill question that shape-collides with a prescribed form bounces and is the recorded residual, and if the marker proves unavailable at runtime, scoping degrades to shape disjointness. Implemented once in `scripts/gate-questions.py` and configured per skill.
+Proposed — not yet implemented: a gate that denies a skill's decision questions while its required reference reads lack evidence, so a run cannot ask what it has not read. Armed when the run's read obligations begin and disarmed when the run exits, with staleness backstops for abandoned runs. Prescribed questions carry a provenance marker; unmarked questions that match no prescribed form pass with an advisory rather than being denied. One shared implementation, configured per skill.
 
 ## Read Receipt
 
