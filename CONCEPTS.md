@@ -132,7 +132,7 @@ The plan section that records unvalidated bets and known unknowns explicitly, in
 
 ## Read Gate
 
-Proposed — not yet implemented: a gate that denies a skill's decision questions while its required reference reads lack evidence, so a run cannot ask what it has not read. Armed when the run's read obligations begin and disarmed when the run exits, with staleness backstops for abandoned runs. Prescribed questions carry a provenance marker; unmarked questions that match no prescribed form pass with an advisory rather than being denied. One shared implementation, configured per skill.
+Proposed (issue #239 — not yet implemented): a gate that denies a skill's decision questions while its required reference reads lack evidence, so a run cannot ask what it has not read. Armed when the run's read obligations begin and disarmed when the run exits, with staleness backstops for abandoned runs. Prescribed questions carry a provenance marker; unmarked questions that match no prescribed form pass with an advisory rather than being denied. One shared implementation, configured per skill.
 
 ## Read Receipt
 
