@@ -129,3 +129,11 @@ A workflow phase that instructs an agent to produce a framed artifact without co
 ## Assumptions Section
 
 The plan section that records unvalidated bets and known unknowns explicitly, including a missing rationale the user declined to supply or a headless run could not ask for. It is the single destination for recorded unknowns, so downstream checks need to accept exactly one shape for them.
+
+## Read Gate
+
+Proposed (issue #239 — not yet implemented): a gate that denies a skill's decision questions while its required reference reads lack evidence, so a run cannot ask what it has not read. Armed when the run's read obligations begin and disarmed when the run exits, with staleness backstops for abandoned runs. Prescribed questions carry a provenance marker; unmarked questions that match no prescribed form pass with an advisory rather than being denied. One shared implementation, configured per skill.
+
+## Read Receipt
+
+Proposed (issue #239 — not yet implemented): the printed acknowledgment line `<path> (<N> lines) read` confirming a required reference was read to EOF, generalizing the subagent bootstrap-ack shape to orchestrator reads. The count is verified against the file on disk, not trusted from transcription. In headless runs, where no question fires, the receipt lines are the only read evidence and travel in the headless envelope.
