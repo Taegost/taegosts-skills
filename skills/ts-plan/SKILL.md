@@ -514,7 +514,7 @@ Compose the plan using two paired references:
 
 The section catalog is the same regardless of format.
 
-**Entry format for KTDs.** Write every KTD as an H3 heading — `### KTDn. Title` — inside the H2 Key Technical Decisions section: IDs are `KTD<n>`, the title ends without a trailing period, and there is no marker slot. This is the literal format `scripts/extract-ktds.py` parses; the entry contract is owned by "Key Technical Decisions (KTDs)" in `references/plan-sections.md`.
+**Entry format for KTDs.** Write every KTD as an H3 heading — `### KTDn. Title` — inside the H2 Key Technical Decisions section: IDs are `KTD<n>`, the title ends without a trailing period unless its own punctuation calls for one, and there is no marker slot. This is the literal format `scripts/extract-ktds.py` parses; the entry contract is owned by "Key Technical Decisions (KTDs)" in `references/plan-sections.md`.
 
 Omit "include when material" sections that don't carry information for this specific plan. Filling a section with placeholder prose is worse than omitting it.
 

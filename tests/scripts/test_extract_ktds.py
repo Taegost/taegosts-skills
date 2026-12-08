@@ -362,6 +362,29 @@ def test_ae2_legacy_list_after_ktd_body_warns_and_stays_out_of_spec():
     assert warnings[0].excerpt == "- KTD5: legacy list entry"
 
 
+def test_hyphenated_and_marker_slot_legacy_forms_warn_and_stay_out_of_spec():
+    # U3.D2: retired hyphenated IDs and marker-slot content lines are
+    # legacy-shaped — they warn and are never absorbed into the
+    # preceding KTD's spec as ordinary prose
+    content = (
+        "## Key Technical Decisions\n\n"
+        "### KTD3. Real entry\n\n"
+        "Spec prose.\n"
+        "- KTD-3: hyphenated legacy entry\n"
+        "**KTD4 [literal]. Marker-slot entry.** Tail.\n"
+    )
+    ktds = extract_ktds(content)
+    assert [k["id"] for k in ktds] == ["KTD3"]
+    assert ktds[0]["spec"] == "Spec prose."
+    assert "hyphenated legacy entry" not in ktds[0]["spec"]
+    assert "Marker-slot entry" not in ktds[0]["spec"]
+
+    warnings = parse_document(content).warnings
+    assert [w.kind for w in warnings] == ["legacy-shaped", "legacy-shaped"]
+    assert warnings[0].lineno == 6
+    assert warnings[1].lineno == 7
+
+
 def test_legacy_bold_form_warns_even_directly_after_ktd_body():
     # The retired bold-paragraph form; position after a heading never
     # converts a legacy-shaped line into spec text (AE2)
@@ -714,8 +737,9 @@ def test_dentry_record_and_warning_json_shapes(tmp_path):
 
 def test_real_plan_document_extracts_conforming():
     # The plan's own KTD section is conforming: KTD1-KTD9 (KTD2 is the
-    # removed-rule tombstone entry), 36 D-entries (35 authored + U4.D3,
-    # appended during execution per the append-only ledger), zero warnings
+    # removed-rule tombstone entry), 37 D-entries (35 authored + U4.D3
+    # + U3.D2, appended during execution per the append-only ledger),
+    # zero warnings
     if not _PLAN_DOC.exists():
         pytest.skip(f"plan document absent: {_PLAN_DOC}")
     stdout, stderr, rc = run_extractor(str(_PLAN_DOC))
@@ -725,6 +749,6 @@ def test_real_plan_document_extracts_conforming():
     assert [k["id"] for k in payload["ktds"]] == [
         f"KTD{i}" for i in range(1, 10)
     ]
-    assert len(payload["dentries"]) == 36
+    assert len(payload["dentries"]) == 37
     assert payload["warnings"] == []
     assert stderr == ""

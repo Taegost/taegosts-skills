@@ -83,12 +83,19 @@ SUPERSEDED_STATUS_PATTERN = re.compile(
 # The reserved legacy-entry shape, applied after an optional list marker
 # (`- `/`* `) and an optional bold marker (`**`): the first content
 # token is `KTD<n>` immediately followed by a separator (`.`, `:`, `—`)
-# and then whitespace, a closing bold marker, or end of line. A
-# `KTD<n>.D<m>` reference is NOT this shape — the separator is followed
-# by more ID text, not whitespace.
+# and then whitespace, a closing bold marker, or end of line. The
+# retired hyphenated ID (`KTD-<n>`) is the same reserved shape (U3.D2):
+# both are non-heading-form KTD content under R9/R11, never ordinary
+# prose. A `KTD<n>.D<m>` (or `KTD-<n>.D<m>`) reference is NOT this
+# shape — the separator is followed by more ID text, not whitespace.
 _LIST_MARKER_PREFIX = re.compile(r"^[-*]\s+")
 _BOLD_MARKER_PREFIX = re.compile(r"^\*\*")
-RESERVED_SHAPE_PATTERN = re.compile(r"^KTD\d+[.:—](?=\s|\*\*|$)")
+RESERVED_SHAPE_PATTERN = re.compile(r"^KTD-?\d+[.:—](?=\s|\*\*|$)")
+
+# A marker-slot content line (pre-removal authoring): after the same
+# list/bold strip, `KTD<n>` followed by whitespace and a `[` marker —
+# the content-line sibling of MARKER_BEARING_HEADING_PATTERN (U3.D2).
+MARKER_SLOT_CONTENT_PATTERN = re.compile(r"^KTD-?\d*\s*\[")
 
 # A KTD-prefixed D-entry parent (`KTD<n>`); only such parents can dangle.
 KTD_PARENT_PATTERN = re.compile(r"^KTD\d+$")
@@ -284,15 +291,17 @@ def classify_content_line(text: str) -> str | None:
 
     Returns KIND_LEGACY_SHAPED when the line's first content token —
     after an optional list marker (`-`/`*`) or bold marker (`**`) — is
-    `KTD<n>` immediately followed by a separator (`.`, `:`, `—`) and
-    then whitespace, a closing bold marker, or end of line. A
-    `KTD<n>.D<m>` reference is not the reserved shape. Returns None for
-    ordinary intro/spec prose.
+    `KTD<n>` (or the retired hyphenated `KTD-<n>`) immediately followed
+    by a separator (`.`, `:`, `—`) and then whitespace, a closing bold
+    marker, or end of line, or by whitespace and a `[` marker slot
+    (pre-removal authoring, U3.D2). A `KTD<n>.D<m>` reference is not
+    the reserved shape. Returns None for ordinary intro/spec prose.
     """
     rest = text.lstrip()
     rest = _LIST_MARKER_PREFIX.sub("", rest, count=1)
     rest = _BOLD_MARKER_PREFIX.sub("", rest, count=1)
-    if RESERVED_SHAPE_PATTERN.match(rest):
+    if (RESERVED_SHAPE_PATTERN.match(rest)
+            or MARKER_SLOT_CONTENT_PATTERN.match(rest)):
         return KIND_LEGACY_SHAPED
     return None
 
@@ -408,8 +417,11 @@ def parse_document(content: str) -> DocumentParse:
 
         if info.in_fence:
             # Fenced lines are content: never structure, never bounded,
-            # never classified. They stay part of the enclosing spec.
-            if sec and current_ktd is not None and not excluding_legacy:
+            # never classified. A fence is also a block boundary — it
+            # ends any legacy-span exclusion, so the fenced body stays
+            # part of the enclosing KTD's spec (Requirements.D13).
+            excluding_legacy = False
+            if sec and current_ktd is not None:
                 current_body.append(text)
             continue
 

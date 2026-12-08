@@ -464,6 +464,14 @@ The grammar flows one way — contract text to shared module to both tools — a
 
 **Source:** user, 2026-12-07 approved review agent Coherence's and Test-documentation's proposals (findings 8, 11) in the round-1 walk-through
 
+#### U3.D2. Reserved shape covers the retired hyphenated ID and the marker-bearing content line
+
+**Decision:** The reserved legacy-entry shape (Requirements.D11) recognizes the retired hyphenated ID (`KTD-<n>`, list and bold forms) and the marker-bearing content line (`KTD<n> [` after list/bold strip — pre-removal authoring, the content-line sibling of the marker-bearing heading) as `legacy-shaped` non-heading-form KTD content: they warn, never absorb into a preceding heading's `spec` (R9), and enter the validator's convertible class so the R12 conversion fallback triggers. A `KTD-<n>.D<m>` reference stays unreserved, same as `KTD<n>.D<m>`.
+
+**Why:** D11's token list named `KTD<n>` only; hyphenated and marker-slot lines classified as ordinary prose and were silently absorbed into the enclosing spec — the silent-drop class this plan exists to kill, leaving R9's "each such span produces a warning" unmet for retired shapes the Problem Frame names.
+
+**Source:** plan, 2026-12-08 post-verification fix to U3 — ts-verify-implementation correctness findings (hyphenated legacy forms validated clean)
+
 ### U4. Validation script and ts-plan wiring
 
 **Goal:** `scripts/validate-ktd-format.py` enforces the contract via the shared grammar; `ts-plan` invokes it at 5.2 (immediately after write, before the "Plan written" confirmation), 5.3.9, and Phase 0.1 content-editing sessions (every edit session, Requirements.D14).

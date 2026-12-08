@@ -455,6 +455,11 @@ _CORPUS = [
     ("intro-only-section", 0, "## Key Technical Decisions\n\nOnly intro prose.\n"),
     ("legacy-list-entry", 1, _section("- KTD5: legacy list entry\n")),
     ("legacy-bold-entry", 1, _section("**KTD2: bold form.** Rationale tail.\n")),
+    ("hyphenated-legacy-list", 1, _section("- KTD-3: hyphenated list entry\n")),
+    ("hyphenated-legacy-bold", 1, _section("**KTD-3:** hyphenated bold entry\n")),
+    ("marker-bearing-bold-content", 1, _section(
+        "**KTD2 [literal]. Token format.** Tail.\n"
+    )),
     ("marker-bearing-heading", 1, _section("### KTD3 [literal]. Title\n\nBody.\n")),
     ("titleless-heading", 1, _section("### KTD4.\n\nOrphan body.\n")),
     ("hyphenated-id-heading", 1, _section("### KTD-1. Retired form\n\nBody.\n")),

@@ -17,7 +17,8 @@ Covers the module's public API directly (no subprocess):
 - parse_status_line: the superseded pointer, other kinds normalized to
   the Status value's first word, and non-Status lines
 - classify_content_line: the reserved legacy shape after list and bold
-  markers across the `.`, `:`, and `—` separators, `KTD<n>.D<m>`
+  markers across the `.`, `:`, and `—` separators, the retired
+  hyphenated ID and marker-slot content lines (U3.D2), `KTD<n>.D<m>`
   references not reserved, and clean prose
 - parse_document: integration over ktds / dentries / warnings / ktd_ids,
   including the document-wide D-entry scan, dangling-parent reporting,
@@ -313,11 +314,30 @@ def test_classify_reserved_shape_separators():
     assert classify_content_line("KTD1.") == KIND_LEGACY_SHAPED  # end of line
 
 
+def test_classify_reserved_shape_hyphenated_ids():
+    # U3.D2: the retired hyphenated ID is the same reserved shape
+    assert classify_content_line("- KTD-3: hyphenated list") == KIND_LEGACY_SHAPED
+    assert classify_content_line("**KTD-3:** hyphenated bold") == KIND_LEGACY_SHAPED
+    assert classify_content_line("KTD-3. period form") == KIND_LEGACY_SHAPED
+
+
+def test_classify_marker_slot_content_line():
+    # U3.D2: a marker-slot content line (pre-removal authoring) is
+    # legacy-shaped non-heading-form KTD content, not ordinary prose
+    assert classify_content_line(
+        "**KTD2 [literal]. Token format.** Tail."
+    ) == KIND_LEGACY_SHAPED
+    assert classify_content_line(
+        "- KTD3 [behavioral]. List form"
+    ) == KIND_LEGACY_SHAPED
+
+
 def test_classify_dentry_references_not_reserved():
     # The separator is followed by more ID text, not whitespace
     assert classify_content_line("KTD2.D1 supersedes the earlier ruling.") is None
     assert classify_content_line("- KTD2.D2 continues the chain") is None
     assert classify_content_line("Prose mentioning KTD3.D2 mid-sentence.") is None
+    assert classify_content_line("KTD-3.D1 supersedes the earlier ruling.") is None
 
 
 def test_classify_clean_prose():
@@ -434,6 +454,30 @@ def test_parse_document_superseded_status_from_body():
     assert active.superseded_by is None
     # The parent KTD's spec never includes D-entry bodies
     assert parse.ktds[0].spec == "Spec."
+
+
+def test_parse_document_fence_after_legacy_line_keeps_fenced_spec():
+    # Requirements.D13: a fence is a block boundary — it ends the
+    # legacy-span exclusion, so the fenced body stays part of the
+    # enclosing KTD's spec even when it directly follows a
+    # legacy-shaped line with no blank line between
+    content = (
+        "## Key Technical Decisions\n\n"
+        "### KTD1. Entry\n\n"
+        "Before legacy.\n\n"
+        "- KTD5: legacy list entry\n"
+        "```python\n"
+        "x = 1\n"
+        "```\n"
+        "After fence.\n"
+    )
+    parse = parse_document(content)
+    assert [k.id for k in parse.ktds] == ["KTD1"]
+    assert "```python\nx = 1\n```" in parse.ktds[0].spec
+    assert "After fence." in parse.ktds[0].spec
+    assert "legacy list entry" not in parse.ktds[0].spec
+    kinds = [w.kind for w in parse.warnings]
+    assert KIND_LEGACY_SHAPED in kinds
 
 
 def test_parse_document_fenced_content_exempt():
