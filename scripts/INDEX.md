@@ -25,13 +25,14 @@ Paths below are relative to this index's directory. On Claude Code marketplace i
 | [detect-changed-code-files.sh](./detect-changed-code-files.sh) | Return list of modified code-bearing files. |
 | [detect-coverage-gaps.sh](./detect-coverage-gaps.sh) | Flag changed scripts without corresponding test files. |
 | [detect-diff-scope.sh](./detect-diff-scope.sh) | Compute diff scope and detect which reviewers apply |
-| [extract-ktds.py](./extract-ktds.py) | Extract Key Technical Decisions (KTDs) from plan markdown files. |
+| [extract-ktds.py](./extract-ktds.py) | Extract Key Technical Decisions (KTDs) from a plan file. |
 | [gh-get-pr-state.sh](./gh-get-pr-state.sh) | Fetch PR state from GitHub CLI as JSON |
 | [git-context.sh](./git-context.sh) | Produce a unified git state snapshot as JSON |
 | [git-default-branch.sh](./git-default-branch.sh) | Resolve repo root and default branch. |
 | [index-scripts.py](./index-scripts.py) | Generate INDEX.md files for script directories. |
 | [lib/index_common.py](./lib/index_common.py) | Shared helpers for the INDEX.md generators. |
 | [lib/input-validation.sh](./lib/input-validation.sh) | Provide sourceable validation helpers for GitHub API interactions (metacharacter checks, gh CLI/auth checks, format validators) |
+| [lib/ktd_contract.py](./lib/ktd_contract.py) | Shared grammar for the KTD heading contract. |
 | [load-dispatch-standards.sh](./load-dispatch-standards.sh) | Sourceable validation library for dispatch pattern standards |
 | [locate-plan.py](./locate-plan.py) | Non-interactive plan location script. |
 | [pr-metadata.sh](./pr-metadata.sh) | Fetch PR metadata from GitHub API as JSON |
