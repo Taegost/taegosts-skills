@@ -233,6 +233,14 @@ Run this pass on the merged set across all agents. Record the count dropped as a
 
 Apply only `safe_auto` findings **at confidence anchor `100`** to the document in a single pass. This matches the 3.7 routing table: anchor `100` + `safe_auto` silent-applies; anchor `75` + `safe_auto` was demoted to `gated_auto` in 3.7 and enters the walk-through instead; anchor `50` + any `autofix_class` routes to FYI and must never auto-apply.
 
+**KTD format gate (apply pass).** On a plan-classified document, bracket this pass with the KTD validator — run it once before the pass's first edit (baseline) and once after the pass's edits settle:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate-ktd-format.py" "<plan-path>"
+```
+
+Guarded per the script-path-resolution tiers: on platforms where `${CLAUDE_PLUGIN_ROOT}` arrives unresolvable, say so visibly and use the manual fallback — check the Key Technical Decisions section against the entry contract in ts-plan's `references/plan-sections.md`, recorded as an advisory. A baseline that fails on non-heading-form content triggers the conversion fallback first: read the section, rewrite every non-conforming entry into heading form (`### KTDn. Title`), title/spec/rationale preserved as written when possible, re-run validation, and proceed only once clean — when one run reports both classes, apply the conversion fallback for all convertible violations and re-run BEFORE evaluating structural ones, so only structural violations that remain after conversion surface. Pre-existing structural violations (non-H2 section, stray heading, dangling `KTD<n>`-prefixed D-entry parent) are recorded and surfaced to the user, not silently fixed — they do not fail the pass. Any warning or violation newly present after the pass versus the baseline fails and is repaired in-pass. Every KTD this pass creates or modifies is written in heading form.
+
 - Edit the document inline using the platform's edit tool
 - Track what was changed for the "Applied fixes" section in the rendered output (`safe_auto` is the internal enum; the rendered section header reads "Applied fixes")
 - Do not ask for approval — these have one clear correct fix AND evidence directly confirms (anchor `100`)

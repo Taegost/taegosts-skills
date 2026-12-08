@@ -17,7 +17,7 @@ Cross-reference the plan's sections against the implementation:
 - **Requirements:** Every requirement (R1a, R2b, etc.) must have corresponding implementation evidence.
 - **Implementation Units:** Every unit's Goal, Files, and Approach must be addressed. Files listed in the unit that aren't touched by the diff are potential gaps.
 - **Test scenarios:** Every test scenario must have a corresponding test or a documented justification for why it's not applicable.
-- **KTD compliance:** For literal KTDs, verify the script output shows `match: true` for all referenced files. For behavioral KTDs, verify the implementation capability exists per `docs/solutions/behavioral-ktd-verification.md`.
+- **KTD compliance:** Verify the implementation satisfies each KTD's intent per `docs/solutions/behavioral-ktd-verification.md`.
 - **File coverage:** Every file listed in the plan's `Files:` sections must appear in the diff (or be verified as already correct from a prior implementation).
 
 ## Confidence Calibration

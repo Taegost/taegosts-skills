@@ -130,6 +130,14 @@ When the user picks `Proceed`:
 - **Routing option C (top-level Append-to-Open-Questions):** every finding routes through `references/open-questions-defer.md` for Open Questions append. No document edits apply (beyond the Open Questions section additions themselves). After all appends complete (or fail), emit the unified completion report.
 - **Walk-through `Auto-resolve with best judgment on the rest`:** same as routing option B, but scoped to the findings the user hadn't decided on. Apply findings join the in-memory Apply set with the ones the user already picked during the walk-through; all dispatch together in the single end-of-walk-through Apply pass.
 
+**KTD format gate (end-of-batch pass).** On a plan-classified document, bracket the batch's plan mutations — the end-of-batch Apply edits and the Open Questions appends — with the KTD validator, run once before the batch's first mutation (baseline) and once after the last settles:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate-ktd-format.py" "<plan-path>"
+```
+
+Guarded per the script-path-resolution tiers: on platforms where `${CLAUDE_PLUGIN_ROOT}` arrives unresolvable, say so visibly and use the manual fallback — check the Key Technical Decisions section against the entry contract in ts-plan's `references/plan-sections.md`, recorded as an advisory. A baseline that fails on non-heading-form content triggers the conversion fallback first: read the section, rewrite every non-conforming entry into heading form (`### KTDn. Title`), title/spec/rationale preserved as written when possible, re-run validation, and proceed only once clean — when one run reports both classes, apply the conversion fallback for all convertible violations and re-run BEFORE evaluating structural ones, so only structural violations that remain after conversion surface. Pre-existing structural violations (non-H2 section, stray heading, dangling `KTD<n>`-prefixed D-entry parent) are recorded and surfaced to the user, not silently fixed — they do not fail the batch. Any warning or violation newly present after the batch versus the baseline fails and is repaired in-pass. Every KTD the batch creates or modifies is written in heading form.
+
 Failure during `Proceed` (e.g., an Open Questions append fails for one finding during a batch Defer) follows the failure path defined in `references/open-questions-defer.md` — surface the failure inline with Retry / Record only / Convert to Skip, continue with the rest of the plan, and capture the failure in the completion report's failure section.
 
 ---
