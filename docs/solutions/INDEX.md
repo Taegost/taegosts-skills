@@ -25,5 +25,6 @@ Paths below are relative to this index's directory. On Claude Code marketplace i
 | [design-patterns/INDEX.md](design-patterns/INDEX.md) | Index of documentation in docs/solutions/design-patterns/. |
 | [developer-experience/INDEX.md](developer-experience/INDEX.md) | Index of documentation in docs/solutions/developer-experience/. |
 | [documentation-gaps/INDEX.md](documentation-gaps/INDEX.md) | Index of documentation in docs/solutions/documentation-gaps/. |
+| [logic-errors/INDEX.md](logic-errors/INDEX.md) | Index of documentation in docs/solutions/logic-errors/. |
 | [tooling-decisions/INDEX.md](tooling-decisions/INDEX.md) | Index of documentation in docs/solutions/tooling-decisions/. |
 | [workflow-issues/INDEX.md](workflow-issues/INDEX.md) | Index of documentation in docs/solutions/workflow-issues/. |
