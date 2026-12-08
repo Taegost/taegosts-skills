@@ -36,6 +36,14 @@ Write the markdown directly per `references/markdown-rendering.md`.
 
 After all mutations in this run have settled (initial write, deepening synthesis, ts-doc-review `safe_auto` fixes), the artifact at its single path reflects the final state.
 
+**KTD format gate (post-mutation settle point).** After all mutations in this run have settled, validate the plan's Key Technical Decisions section:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate-ktd-format.py" "<plan-path>"
+```
+
+Guarded per the script-path-resolution tiers: on platforms where `${CLAUDE_PLUGIN_ROOT}` arrives unresolvable, say so visibly and use the manual fallback — check the Key Technical Decisions section against the entry contract in `references/plan-sections.md`, recorded as an advisory. This is the settle gate with baseline semantics: violations newly present after this run's edits are repaired before handoff — `convertible` violations (non-heading-form content, malformed heading-form entries) via the conversion fallback (read the section, rewrite every non-conforming entry into heading form `### KTDn. Title`, title/spec/rationale preserved as written when possible, then re-run validation; when one run reports both classes, apply the conversion fallback for all convertible violations and re-run validation BEFORE evaluating structural violations). Pre-existing structural violations — non-H2 section, stray heading, dangling `KTD<n>`-prefixed D-entry parent — that remain after conversion are recorded and surfaced to the user, not silently fixed.
+
 ## 5.4 Post-Generation Options
 
 **Pipeline mode:** If invoked from an automated workflow such as LFG or any `disable-model-invocation` context, skip the interactive menu below and return control to the caller immediately. The plan file has already been written, the confidence check has already run, and ts-doc-review has already run — the caller (e.g., lfg) determines the next step.
