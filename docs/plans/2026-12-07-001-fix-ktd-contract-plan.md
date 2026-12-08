@@ -491,6 +491,14 @@ The grammar flows one way — contract text to shared module to both tools — a
 
 **Source:** user, 2026-12-07 approved review agent Adversarial's proposal (finding 13) in the round-2 walk-through
 
+#### U4.D3. detect-coverage-gaps.sh joined U4's Files (underscore normalization)
+
+**Decision:** U4's Files list gained `scripts/detect-coverage-gaps.sh`, fixed in-pass to also try underscore-normalized test filenames (`test_extract_ktds.py` for `extract-ktds.py`) alongside the hyphenated patterns.
+
+**Why:** U4's verification requires detect-coverage-gaps.sh to report no gap, but the detector's hyphen-only patterns never matched this repo's underscore Python-test convention (cf. `test_update_indexes.py` for `update-indexes.py`) — a pre-existing blind spot that surfaced as a false gap the moment extract-ktds.py changed.
+
+**Source:** plan, 2026-12-08 execution of U4 — verification gate demanded the fix; scripts/tests never out of scope
+
 ### U5. ts-doc-review wiring and consumer alignment
 
 **Goal:** `ts-doc-review`'s three edit passes and its walk-through Defer append (Requirements.D16) validate, run the conversion fallback on non-conforming sections, and apply modify-converts (#135 Q4); the three extractor consumers handle warnings; `ts-verify-implementation` compacts multi-paragraph specs in its re-emission format.

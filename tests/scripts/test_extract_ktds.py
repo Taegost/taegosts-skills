@@ -714,7 +714,8 @@ def test_dentry_record_and_warning_json_shapes(tmp_path):
 
 def test_real_plan_document_extracts_conforming():
     # The plan's own KTD section is conforming: KTD1-KTD9 (KTD2 is the
-    # removed-rule tombstone entry), 35 D-entries, zero warnings
+    # removed-rule tombstone entry), 36 D-entries (35 authored + U4.D3,
+    # appended during execution per the append-only ledger), zero warnings
     if not _PLAN_DOC.exists():
         pytest.skip(f"plan document absent: {_PLAN_DOC}")
     stdout, stderr, rc = run_extractor(str(_PLAN_DOC))
@@ -724,6 +725,6 @@ def test_real_plan_document_extracts_conforming():
     assert [k["id"] for k in payload["ktds"]] == [
         f"KTD{i}" for i in range(1, 10)
     ]
-    assert len(payload["dentries"]) == 35
+    assert len(payload["dentries"]) == 36
     assert payload["warnings"] == []
     assert stderr == ""
