@@ -140,9 +140,28 @@ while IFS= read -r line; do
 done <<< "$plan_content"
 
 # Extract key technical decisions
+# KTDs are H3 headings (`### KTDn. Title`) inside the section, per the
+# entry contract owned by skills/ts-plan/references/plan-sections.md;
+# D-entry H4 headings and non-heading content are not KTDs. Fenced code
+# blocks are content, never structure -- heading lines inside them are
+# neither section boundaries nor KTD entries.
 decisions=""
 in_decisions=false
+in_fence=false
+fence_re='^[[:space:]]*```'
 while IFS= read -r line; do
+  # Toggle fenced-code-block state; fenced lines are never structure
+  if [[ "$line" =~ $fence_re ]]; then
+    if [[ "$in_fence" == true ]]; then
+      in_fence=false
+    else
+      in_fence=true
+    fi
+    continue
+  fi
+  if [[ "$in_fence" == true ]]; then
+    continue
+  fi
   # Start collecting after ## Key Technical Decisions
   if [[ "$line" == "## Key Technical Decisions" ]]; then
     in_decisions=true
@@ -152,11 +171,11 @@ while IFS= read -r line; do
   if [[ "$in_decisions" == true ]] && [[ "$line" =~ ^##[[:space:]] ]] && [[ "$line" != "## Key Technical Decisions" ]]; then
     break
   fi
-  # Collect KTD items (use grep -E for portability)
-  if [[ "$in_decisions" == true ]] && [[ "$line" =~ ^\*\*KTD- ]]; then
-    ktd_id=$(echo "$line" | grep -oE 'KTD-[0-9]+' | head -1)
-    # KTD titles may use either `.` or `:` after the number: **KTD-1. Title** or **KTD-1: Title**
-    ktd_title=$(echo "$line" | sed 's/^\*\*KTD-[0-9]*[.:][[:space:]]*//' | sed 's/\*\*$//')
+  # Collect KTD entries: H3 headings `### KTDn. Title` (use grep -E for portability)
+  if [[ "$in_decisions" == true ]] && [[ "$line" =~ ^###[[:space:]]+KTD[0-9]+\.[[:space:]]+ ]]; then
+    ktd_id=$(echo "$line" | grep -oE 'KTD[0-9]+' | head -1)
+    # shellcheck disable=SC2001 # quantified regex (needs extglob to express as ${var//pattern/}); sed keeps this POSIX-portable
+    ktd_title=$(echo "$line" | sed 's/^###[[:space:]]*KTD[0-9]*\.[[:space:]]*//')
     if [[ -n "$ktd_id" ]]; then
       decisions+="- **$ktd_id**: $ktd_title"$'\n'
     fi

@@ -506,6 +506,8 @@ Compose the plan using two paired references:
 
 The section catalog is the same regardless of format.
 
+**Entry format for KTDs.** Write every KTD as an H3 heading — `### KTDn. Title` — inside the H2 Key Technical Decisions section: IDs are `KTD<n>`, the title ends without a trailing period, and there is no marker slot. This is the literal format `scripts/extract-ktds.py` parses; the entry contract is owned by "Key Technical Decisions (KTDs)" in `references/plan-sections.md`.
+
 Omit "include when material" sections that don't carry information for this specific plan. Filling a section with placeholder prose is worse than omitting it.
 
 #### 4.3 Planning Rules
@@ -530,6 +532,7 @@ Before finalizing, check:
 - Every major decision is grounded in the origin document or research
 - Every user decision and every meaning-changing auto-applied review fix from this session is logged as a D-entry; every decision with a non-obvious reason carries a Why; no user correction is unlogged (trigger and format: "Decision log (D-entries)" in `references/plan-sections.md`)
 - Deletion test on KTDs and Approaches: delete every ID token — is the decision still understandable? If not, rewrite so the sentence carries the meaning and the ID is only a pointer
+- Every KTD in the drafted plan is heading-form — `### KTDn. Title` inside the H2 Key Technical Decisions section, per the entry contract in `references/plan-sections.md` — with no list-form, bold-paragraph, or hyphenated-ID entries
 - Every cross-reference carries its parenthetical gloss (`U3 (payment retry loop)`) — except bare IDs within the 10-source-line allowance (Phase 3.5 / "Glossed references") — and any finding or edit that would change, remove, or contradict a `Source: user` D-entry says so explicitly
 - Each implementation unit is concrete, dependency-ordered, and implementation-ready
 - If test-first or characterization-first posture was explicit or strongly implied, the relevant units carry it forward with a lightweight `Execution note`

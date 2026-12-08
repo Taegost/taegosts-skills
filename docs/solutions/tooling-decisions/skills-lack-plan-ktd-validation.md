@@ -52,11 +52,13 @@ Extracts keywords from the current git branch name (stripping prefixes like `fea
 
 ### 3. KTD extraction (`scripts/extract-ktds.py`)
 
-Parses the "Key Technical Decisions" section from a plan markdown file. Extracts each KTD with its type marker (`[literal]` or `[behavioral]`), title, spec text, and referenced files. Supports both old-format (`**KTD1. Title.**`) and new-format (`**KTD1 [literal]. Title.**`). Unmarked KTDs default to `[literal]` for safety.
+*Superseded 2026-12-07 by `docs/plans/2026-12-07-001-fix-ktd-contract-plan.md`: the bold `KTD-N` entry forms with `[literal]`/`[behavioral]` type markers described below are retired — no legacy parsing exists.*
+
+Parses the "Key Technical Decisions" section from a plan markdown file. Every KTD is an H3 heading — `### KTDn. Title` — inside the section (entry contract owned by `skills/ts-plan/references/plan-sections.md`). The extractor collects each heading-form KTD with its id, title, spec (the whole body under the heading), and referenced files. Non-heading-form KTD content in the section is never parsed and never extracted: each such span produces a stderr warning and an entry in the JSON `warnings` array. A validation script (`scripts/validate-ktd-format.py`) enforces the contract at plan-mutation sites, with a conversion fallback that rewrites non-conforming entries into heading form before the surface proceeds.
 
 ### 4. Deterministic literal verification (`scripts/verify-ktd-literal.py`)
 
-Compares a `[literal]` KTD spec against a target file using normalization rules from `docs/solutions/ktd-normalization-policy.md`:
+Compares a literal KTD spec against a target file using normalization rules from `docs/solutions/ktd-normalization-policy.md`:
 
 - Strip leading/trailing whitespace and per-line trailing whitespace
 - Preserve relative indentation within multi-line snippets
@@ -68,11 +70,13 @@ Returns JSON with `match: true/false`, the normalized spec, and a unified diff o
 
 ### 5. Skill enhancements
 
-**`ts-verify-implementation`**: After reading the plan, calls `extract-ktds.py` to get the KTD list. Each literal KTD is verified via `verify-ktd-literal.py` before subagent launch. Subagent prompts include KTD verification results -- literal KTDs use script output as authoritative; behavioral KTDs use the criteria from `docs/solutions/behavioral-ktd-verification.md`.
+*Superseded 2026-12-07 by `docs/plans/2026-12-07-001-fix-ktd-contract-plan.md`: the literal/behavioral lanes below are retired — the extractor emits no `type` field and every KTD is verified by reviewer/subagent judgment.*
+
+**`ts-verify-implementation`**: After reading the plan, calls `extract-ktds.py` to get the KTD list. Every KTD is verified by subagent judgment against the criteria in `docs/solutions/behavioral-ktd-verification.md`; extractor warnings are treated as signal, never silently skipped.
 
 **`ts-pr-fix-findings`**: Calls `/load-plan --non-interactive` to load the plan, extracts KTDs, and cross-references each reviewer finding against KTD specifications. Detects KTD conflicts (reviewer request contradicts a KTD) and scope violations (proposed fix breaks an architectural decision).
 
-**`ts-work`**: Calls `extract-ktds.py` after reading the plan. Inlines KTD spec text into each Implementation Unit's context so implementers see the exact constraint. Literal KTDs become "verification constraint" checklist items; behavioral KTDs become intent-based constraints.
+**`ts-work`**: Calls `extract-ktds.py` after reading the plan. Inlines KTD spec text into each Implementation Unit's context so implementers see the exact constraint.
 
 ## Why This Matters
 
@@ -80,9 +84,9 @@ The root cause was a missing integration layer between plan documents and skill 
 
 1. **Discovery** -- `load-plan` provides a single entry point for plan context, eliminating duplicated discovery logic and making plan loading reliable in agent mode.
 
-2. **Extraction** -- `extract-ktds.py` converts plan prose into structured KTD objects that skills can programmatically process, with explicit type markers enabling different verification strategies.
+2. **Extraction** -- `extract-ktds.py` converts plan prose into structured KTD objects that skills can programmatically process, reporting non-heading-form content as warnings instead of parsing it.
 
-3. **Verification** -- `verify-ktd-literal.py` replaces unreliable LLM judgment with deterministic string comparison for literal KTDs, while `behavioral-ktd-verification.md` provides structured criteria for behavioral KTDs. This ensures both types are verified against a consistent standard.
+3. **Verification** -- every KTD is verified by reviewer/subagent judgment against the structured criteria in `behavioral-ktd-verification.md`.
 
 The normalization policy is critical: without it, trivial formatting differences (whitespace, quoting style, markdown backticks) would produce false mismatches, eroding trust in the verification system.
 
@@ -108,15 +112,10 @@ subagent_prompt = "Verify the implementation matches the plan..."
 # Extract KTDs from plan
 ktds = subprocess.run(["python3", "scripts/extract-ktds.py", plan_path])
 
-# Verify literal KTDs deterministically
+# Every KTD is verified by subagent judgment (single lane);
+# extractor warnings are surfaced, never silently skipped
 for ktd in ktds:
-    if ktd["type"] == "literal":
-        result = subprocess.run([
-            "python3", "scripts/verify-ktd-literal.py",
-            "--spec", ktd["spec"],
-            "--file", target_file
-        ])
-        # Include result in subagent context
+    subagent_context.append((ktd["id"], ktd["title"], ktd["spec"]))
 ```
 
 ### Load-plan usage

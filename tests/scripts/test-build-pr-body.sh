@@ -103,20 +103,120 @@ This is a test plan for validating the PR body builder.
 
 ## Key Technical Decisions
 
-**KTD-1. First decision.** Description of first decision.
+### KTD1. First decision
 
-**KTD-2. Second decision.** Description of second decision.
+Description of first decision.
+
+### KTD2. Second decision
+
+Description of second decision.
 PLANEOF
 
 output=$("$SCRIPT" --plan-path "$tmpdir/plan.md" --pr-number 456 2>&1) && rc=0 || rc=$?
 if [[ $rc -eq 0 ]]; then
-  if echo "$output" | grep -q "Test Plan" && echo "$output" | grep -q "W2-R1" && echo "$output" | grep -q "KTD-1"; then
+  if echo "$output" | grep -q "Test Plan" && echo "$output" | grep -q "W2-R1" \
+    && echo "$output" | grep -qF -- "- **KTD1**: First decision" \
+    && echo "$output" | grep -qF -- "- **KTD2**: Second decision" \
+    && ! echo "$output" | grep -q "Description of first decision"; then
     ok "valid plan produces formatted output"
   else
     die "valid plan output missing expected content (output=$output)"
   fi
 else
   die "valid plan (rc=$rc, output=$output)"
+fi
+
+# KTD heading inside a fenced code block is not collected; section continues after the fence
+cat > "$tmpdir/ktd-fence.md" <<'PLANEOF'
+# Fence Plan
+
+## Summary
+
+Fence handling test.
+
+## Key Technical Decisions
+
+### KTD1. First decision
+
+Body text with a fenced example:
+
+```markdown
+### KTD9. example
+```
+
+### KTD2. Second decision
+PLANEOF
+
+output=$("$SCRIPT" --plan-path "$tmpdir/ktd-fence.md" --pr-number 101 2>&1) && rc=0 || rc=$?
+if [[ $rc -eq 0 ]] \
+  && echo "$output" | grep -qF -- "- **KTD1**: First decision" \
+  && echo "$output" | grep -qF -- "- **KTD2**: Second decision" \
+  && ! echo "$output" | grep -q "KTD9"; then
+  ok "KTD heading inside fenced code block is not collected"
+else
+  die "KTD fence handling (rc=$rc, output=$output)"
+fi
+
+# D-entry H4 heading inside the KTD section is not collected as a KTD
+cat > "$tmpdir/ktd-dentry.md" <<'PLANEOF'
+# D Entry Plan
+
+## Summary
+
+D-entry handling test.
+
+## Key Technical Decisions
+
+### KTD1. Chosen approach
+
+The chosen approach description.
+
+#### KTD1.D1. Rejected alternative
+
+Why it was rejected.
+PLANEOF
+
+output=$("$SCRIPT" --plan-path "$tmpdir/ktd-dentry.md" --pr-number 102 2>&1) && rc=0 || rc=$?
+ktd_count=$(echo "$output" | grep -cF -- "- **KTD" || true)
+if [[ $rc -eq 0 && $ktd_count -eq 1 ]] \
+  && echo "$output" | grep -qF -- "- **KTD1**: Chosen approach" \
+  && ! echo "$output" | grep -q "KTD1.D1"; then
+  ok "D-entry H4 heading is not collected as a KTD"
+else
+  die "KTD D-entry handling (rc=$rc, count=$ktd_count, output=$output)"
+fi
+
+# Multi-digit KTD IDs collect correctly
+cat > "$tmpdir/ktd-multidigit.md" <<'PLANEOF'
+# Multi Digit Plan
+
+## Summary
+
+Multi-digit ID test.
+
+## Key Technical Decisions
+
+### KTD9. Ninth decision
+
+Ninth body.
+
+### KTD10. Tenth decision
+
+Tenth body.
+
+### KTD11. Eleventh decision
+
+Eleventh body.
+PLANEOF
+
+output=$("$SCRIPT" --plan-path "$tmpdir/ktd-multidigit.md" --pr-number 103 2>&1) && rc=0 || rc=$?
+if [[ $rc -eq 0 ]] \
+  && echo "$output" | grep -qF -- "- **KTD9**: Ninth decision" \
+  && echo "$output" | grep -qF -- "- **KTD10**: Tenth decision" \
+  && echo "$output" | grep -qF -- "- **KTD11**: Eleventh decision"; then
+  ok "multi-digit KTD IDs collect correctly"
+else
+  die "KTD multi-digit IDs (rc=$rc, output=$output)"
 fi
 
 # Plan with heading-only title works
