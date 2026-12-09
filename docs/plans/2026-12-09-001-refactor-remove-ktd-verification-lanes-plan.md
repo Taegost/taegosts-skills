@@ -144,6 +144,11 @@ The new wording lands in the single-lane paragraph of `skills/ts-verify-implemen
 **Why:** `ts-do-work-loop` retries PARTIAL verdicts, so an authored-constraint ambiguity alone would loop as an unfixable implementation failure — the advisory must reach the operator without masquerading as one (CodeRabbit finding on PR #250, user-approved disposition).
 **Source:** user, 2026-12-09 PR #250 review — approved disposition of CodeRabbit's finding
 
+#### U1.D6. Plan advisories must reach the operator
+**Decision:** The criteria doc's "How subagents use this" guidance and `ts-do-work-loop`'s post-completion summary step require plan advisories to be carried into the operator-facing summary — a PASS with advisories is reported as such, never silently dropped when the loop proceeds to post-completion.
+**Why:** An advisory that never lowers a verdict dies silently if the completion summary omits it — the operator never learns the plan carries an ambiguous constraint (CodeRabbit finding on PR #250 re-review, user-approved disposition).
+**Source:** user, 2026-12-09 PR #250 re-review — approved disposition of CodeRabbit's finding
+
 ### U2. Rewire ts-verify-implementation and add blocking wording
 
 **Goal:** The verifier skill and its subagent files point at the renamed doc, and the blocking-finding wording is present.

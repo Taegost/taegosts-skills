@@ -158,6 +158,27 @@ git checkout -f main -q
 git rm -q doomed.sh
 git commit -q -m "remove doomed script"
 
+# Given: a script MODIFIED and staged, then deleted in the worktree unstaged
+# Then: no gap flagged — the cached diff lists it as modified, but the
+# worktree copy is gone, so there is no script to test
+git checkout main -q
+echo '#!/bin/bash' > doomed.sh
+git add doomed.sh
+git commit -q -m "add doomed script again"
+git checkout -b stage-delete-test -q
+echo 'echo modified' >> doomed.sh
+git add doomed.sh
+rm doomed.sh
+output=$(python3 -c "import json, sys; d=json.loads(sys.argv[1]); print(d['count'])" "$("$SCRIPT" main 2>&1)")
+if [[ "$output" == "0" ]]; then
+  ok "excludes staged-modified then unstaged-deleted scripts"
+else
+  die "excludes staged-modified then unstaged-deleted scripts (output=$output)"
+fi
+git checkout -f main -q
+git rm -q doomed.sh
+git commit -q -m "remove doomed script again"
+
 # Given: an untracked script under .claude/worktrees/ with no test file
 # Then: no gap flagged (worktree paths are excluded from scan)
 rm -f new-script.sh

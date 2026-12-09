@@ -98,7 +98,7 @@ When a *constraint* is ambiguous — the statement is extractable but its meanin
 
 The role boundary: **Completeness owns presence, Correctness owns fidelity.** Completeness asks "is every KTD addressed at all?" Correctness asks "does the addressed behavior actually match?" A KTD with no corresponding implementation is a Completeness finding; a KTD with a corresponding implementation that behaves wrongly is a Correctness finding. Neither verifier re-verifies the other's dimension.
 
-A KTD violation found in the implementation is a blocking finding, never a suggestion. The advisory path is a separate finding class: an ambiguous authored *constraint* is a plan defect, not an implementation defect, and is reported as an advisory against the plan (see "Ambiguous cases") — the implementation is still verified against the most conservative plausible reading. The advisory never lowers the verdict by itself.
+A KTD violation found in the implementation is a blocking finding, never a suggestion. The advisory path is a separate finding class: an ambiguous authored *constraint* is a plan defect, not an implementation defect, and is reported as an advisory against the plan (see "Ambiguous cases") — the implementation is still verified against the most conservative plausible reading. The advisory never lowers the verdict by itself, and it must survive into the operator-facing summary: a PASS with advisories is reported as PASS-with-advisories, never silently dropped when the work loop proceeds to post-completion.
 
 ### ts-verify-implementation — Completeness subagent
 

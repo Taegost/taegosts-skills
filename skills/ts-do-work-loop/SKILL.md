@@ -42,7 +42,7 @@ Invoke `/ts-verify-implementation $ARGUMENTS` (pass the same plan path). This la
 1. Update the plan file's frontmatter `status` field from `pending` (or `active`) to `completed`
 2. Run `/ts-compound mode:headless` to document what was learned
 3. Commit and push
-4. Summarize what was done
+4. Summarize what was done, carrying any plan advisories the verifiers reported — a PASS with advisories is reported as such, never silently dropped
 
 ## Loop guard
 
