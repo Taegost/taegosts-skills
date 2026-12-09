@@ -10,10 +10,6 @@ A stakeholder-owned statement of what must be true after the work ships. Carries
 
 A planner-owned decision entry in a plan document's "Key Technical Decisions" section. Each KTD records a decision, its rationale, and the rejected alternatives. Contract owned by `skills/ts-plan/references/plan-sections.md`.
 
-## Normalization Policy
-
-The rules for comparing literal KTD specs against implementations. Covers whitespace stripping, ANSI-C quoting normalization, inline code backtick removal, and multi-line comparison. Defined in `docs/solutions/ktd-normalization-policy.md`.
-
 ## Agent
 
 A subagent prompt file that defines a specialist's identity, scope, and output contract. Used as the canonical term; "persona" is deprecated. Each agent file lives in a skill's `references/agents/` directory and is dispatched by the skill's orchestrator. See `docs/standards/agent-standards.md` for the full definition format.
