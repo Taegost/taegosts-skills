@@ -16,7 +16,7 @@ For each file in the diff:
 
 - **File scope:** Does the plan list this file? If a file was changed but isn't in any unit's `Files:` section, flag it.
 - **Change scope:** Within a listed file, were the changes limited to what the plan described? If the plan says "add frontmatter" but the diff also rewrites sections, that's scope creep.
-- **KTD significance test:** Apply the significance test from `docs/solutions/behavioral-ktd-verification.md` — would a reasonable implementer reading only the plan produce this addition?
+- **KTD significance test:** Apply the significance test from `docs/solutions/ktd-verification-criteria.md` — would a reasonable implementer reading only the plan produce this addition?
 - **Implicit scope:** Some changes are justified by the plan even if not explicitly listed (e.g., updating an import after renaming a file). Accept these when the chain of causation is clear.
 
 ## Confidence Calibration

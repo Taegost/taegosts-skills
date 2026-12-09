@@ -49,7 +49,7 @@ Use the confidence anchors defined in your agent file. Only emit findings at anc
 ## Rules
 
 - Read the plan carefully before checking the diff. Understand what was intended before judging what was implemented.
-- Verify the implementation satisfies each KTD's intent per `docs/solutions/behavioral-ktd-verification.md`.
+- Verify the implementation satisfies each KTD's intent per `docs/solutions/ktd-verification-criteria.md`.
 - Cross-reference your findings with the plan's verification criteria — they are the authoritative "done" signal.
 - If re-verification context is provided, focus on the specific findings being re-verified and whether they were addressed.
 ```
