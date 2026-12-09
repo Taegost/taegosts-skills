@@ -343,7 +343,7 @@ structure — never a validation failure.
 - Content that is both → split into two entries
 
 Detailed authoring rules for verifiable KTDs live in
-`docs/solutions/behavioral-ktd-verification.md`; this file states the
+`docs/solutions/ktd-verification-criteria.md`; this file states the
 boundary, that document the rules. The boundary governs plan documents'
 Requirements and Key Technical Decisions sections only — brainstorm Key
 Decisions (a separate bold, unmarked surface) are outside it.

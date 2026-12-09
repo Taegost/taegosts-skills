@@ -8,15 +8,13 @@ component: development_workflow
 severity: medium
 applies_when:
   - Skills need to validate implementations against plan KTD specifications
-  - Plan documents contain literal or behavioral KTDs that must be cross-referenced during implementation
+  - Plan documents contain KTDs that must be cross-referenced during implementation
   - No centralized mechanism exists to extract, locate, or verify KTDs from plan files
 tags:
   - ktd-validation
   - plan-verification
   - tooling
   - skills-infrastructure
-  - literal-comparison
-  - behavioral-verification
 ---
 
 # Skills lacked plan KTD specification validation
@@ -58,6 +56,8 @@ Parses the "Key Technical Decisions" section from a plan markdown file. Every KT
 
 ### 4. Deterministic literal verification (`scripts/verify-ktd-literal.py`)
 
+*Superseded 2026-12-09 by the #135 removal ruling, recorded in `docs/plans/2026-12-09-001-refactor-remove-ktd-verification-lanes-plan.md`: the deterministic literal-verification script and its normalization policy described below are deleted — every KTD is verified by subagent judgment against `docs/solutions/ktd-verification-criteria.md`.*
+
 Compares a literal KTD spec against a target file using normalization rules from `docs/solutions/ktd-normalization-policy.md`:
 
 - Strip leading/trailing whitespace and per-line trailing whitespace
@@ -72,7 +72,7 @@ Returns JSON with `match: true/false`, the normalized spec, and a unified diff o
 
 *Superseded 2026-12-07 by `docs/plans/2026-12-07-001-fix-ktd-contract-plan.md`: the literal/behavioral lanes below are retired — the extractor emits no `type` field and every KTD is verified by reviewer/subagent judgment.*
 
-**`ts-verify-implementation`**: After reading the plan, calls `extract-ktds.py` to get the KTD list. Every KTD is verified by subagent judgment against the criteria in `docs/solutions/behavioral-ktd-verification.md`; extractor warnings are treated as signal, never silently skipped.
+**`ts-verify-implementation`**: After reading the plan, calls `extract-ktds.py` to get the KTD list. Every KTD is verified by subagent judgment against the criteria in `docs/solutions/ktd-verification-criteria.md`; extractor warnings are treated as signal, never silently skipped.
 
 **`ts-pr-fix-findings`**: Calls `/load-plan --non-interactive` to load the plan, extracts KTDs, and cross-references each reviewer finding against KTD specifications. Detects KTD conflicts (reviewer request contradicts a KTD) and scope violations (proposed fix breaks an architectural decision).
 
@@ -86,14 +86,14 @@ The root cause was a missing integration layer between plan documents and skill 
 
 2. **Extraction** -- `extract-ktds.py` converts plan prose into structured KTD objects that skills can programmatically process, reporting non-heading-form content as warnings instead of parsing it.
 
-3. **Verification** -- every KTD is verified by reviewer/subagent judgment against the structured criteria in `behavioral-ktd-verification.md`.
+3. **Verification** -- every KTD is verified by reviewer/subagent judgment against the structured criteria in `ktd-verification-criteria.md`.
 
-The normalization policy is critical: without it, trivial formatting differences (whitespace, quoting style, markdown backticks) would produce false mismatches, eroding trust in the verification system.
+Verifier judgment must look past trivial formatting differences (whitespace, quoting style, markdown backticks) — false mismatches erode trust in the verification system.
 
 ## When to Apply
 
 - Skills need to validate implementations against plan KTD specifications
-- Plan documents contain literal or behavioral KTDs that must be cross-referenced during implementation
+- Plan documents contain KTDs that must be cross-referenced during implementation
 - No centralized mechanism exists to extract, locate, or verify KTDs from plan files
 
 ## Examples
@@ -102,7 +102,7 @@ The normalization policy is critical: without it, trivial formatting differences
 
 ```python
 # ts-verify-implementation only checked general correctness
-# Never verified that literal KTD specs appeared in implementation
+# Never verified that KTD specs appeared in implementation
 subagent_prompt = "Verify the implementation matches the plan..."
 ```
 
@@ -112,7 +112,7 @@ subagent_prompt = "Verify the implementation matches the plan..."
 # Extract KTDs from plan
 ktds = subprocess.run(["python3", "scripts/extract-ktds.py", plan_path])
 
-# Every KTD is verified by subagent judgment (single lane);
+# Every KTD is verified by subagent judgment;
 # extractor warnings are surfaced, never silently skipped
 for ktd in ktds:
     subagent_context.append((ktd["id"], ktd["title"], ktd["spec"]))
@@ -130,8 +130,7 @@ for ktd in ktds:
 
 ## Related
 
-- [Behavioral KTD Verification](../behavioral-ktd-verification.md) — Companion document defining behavioral KTD verification criteria
-- [KTD Normalization Policy](../ktd-normalization-policy.md) — Literal KTD normalization rules
+- [KTD Verification Criteria](../ktd-verification-criteria.md) — Companion document defining KTD verification criteria
 - [Script Security Standards](../../standards/script-security-standards.md) — Shell script security standards
 - Plan: Fix review skills plan validation (removed from `docs/plans/` in ad3b560; git history) — parent plan that produced this fix
 - Prior hardening plan (removed from `docs/plans/` in ad3b560; git history) — plan whose incomplete execution demonstrated the drift problem

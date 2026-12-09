@@ -50,7 +50,6 @@ Paths below are relative to this index's directory. On Claude Code marketplace i
 | [validate-index-standards.py](./validate-index-standards.py) | Validate R7/R8 compliance for documentation files. |
 | [validate-ktd-format.py](./validate-ktd-format.py) | Validate a plan's Key Technical Decisions section. |
 | [verify-fix.sh](./verify-fix.sh) | Confirm that a file edit actually landed |
-| [verify-ktd-literal.py](./verify-ktd-literal.py) | Verify whether a [literal] KTD specification appears in a target file. |
 | [verify-script-refs.sh](./verify-script-refs.sh) | Detect unguarded runtime script invocations in skill markdown |
 | [verify-scripts.sh](./verify-scripts.sh) | Pre-commit gate for scripts |
 | [wait-for-file.sh](./wait-for-file.sh) | Poll for file existence. |

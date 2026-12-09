@@ -18,7 +18,6 @@ Paths below are relative to this index's directory. On Claude Code marketplace i
 
 | Link | Description |
 |------|-------------|
-| [ktd-normalization-policy.md](./ktd-normalization-policy.md) | This document defines the normalization rules for comparing `[literal]` KTD specifications against implementations. These rules are applied by `scripts/verify-ktd-literal.py` and by the Completenes... |
 | [ktd-verification-criteria.md](./ktd-verification-criteria.md) | This document defines how to write a KTD that can be verified, and how to verify that an implementation satisfies it. It applies to plan authors, to `ts-verify-implementation` (the Completeness, Co... |
 | [architecture-patterns/INDEX.md](architecture-patterns/INDEX.md) | Index of documentation in docs/solutions/architecture-patterns/. |
 | [conventions/INDEX.md](conventions/INDEX.md) | Index of documentation in docs/solutions/conventions/. |
