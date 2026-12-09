@@ -129,3 +129,15 @@ Proposed (issue #239 — not yet implemented): a gate that denies a skill's deci
 ## Read Receipt
 
 Proposed (issue #239 — not yet implemented): the printed acknowledgment line `<path> (<N> lines) read` confirming a required reference was read to EOF, generalizing the subagent bootstrap-ack shape to orchestrator reads. The count is verified against the file on disk, not trusted from transcription. In headless runs, where no question fires, the receipt lines are the only read evidence and travel in the headless envelope.
+
+## Supersession banner
+
+A dated italic line placed directly under a learning-section heading, marking the section superseded by a later decision and naming where the live behavior moved. The section body stays verbatim beneath it — the banner preserves history while stopping it from being read as current guidance. A banner suits a section whose history still teaches; a voided document gets hard deletion instead, never a banner.
+
+## Sanctioned residue
+
+The explicit, reasoned list of locations where retired vocabulary may legitimately remain after a scheme's removal. A conformance sweep over the retired patterns expects zero hits outside this list, and each entry names why its surviving mentions are legitimate — so a future cleanup pass cannot mistake preserved data for drift.
+
+## Weight-bearing
+
+The classification for a learning that defines standards or documents machinery that skills and verifiers consume, obligating live-prose updates when that machinery changes. Contrast a troubleshooting learning, whose retired-vocabulary quotes are diagnostic data: it stays untouched and is recorded as sanctioned residue instead.

@@ -2,6 +2,7 @@
 title: "refactor: Remove the KTD literal/behavioral verification lanes"
 type: refactor
 date: 2026-12-09
+status: completed
 ---
 
 # refactor: Remove the KTD literal/behavioral verification lanes
