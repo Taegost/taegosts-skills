@@ -86,6 +86,14 @@ If the user references an existing plan file or there is an obvious recent match
 
 **Log user corrections as D-entries.** Any user correction applied to the plan during an editing session MUST be recorded as a D-entry (format and trigger: "Decision log (D-entries)" in `references/plan-sections.md`) in the same pass as the edit — deferring the log write loses the reason. Before finishing an editing session, verify every user correction from this session has a D-entry with a Why.
 
+**KTD format gate (every content-editing session).** Before an editing session under this phase finishes — whatever the session touched — run the same guarded validation as Phase 5.2 after its edits settle:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate-ktd-format.py" "<plan-path>"
+```
+
+If `${CLAUDE_PLUGIN_ROOT}` is unresolvable on this platform, first resolve the script from the loaded skill directory (`<skill-dir>/../../scripts/`) or from a taegosts-skills checkout (per `docs/solutions/tooling-decisions/claude-code-plugin-script-path-resolution.md`); if still unresolvable, say so visibly and use the manual fallback — check the Key Technical Decisions section against the entry contract in `references/plan-sections.md`, recorded as an advisory. Act on the classification exactly as at Phase 5.2: `convertible` violations (non-heading-form content, malformed heading-form entries) trigger the conversion fallback (read the section, rewrite every non-conforming entry into heading form `### KTDn. Title`, title/spec/rationale preserved as written when possible, re-run validation; when one run reports both classes, convert all convertible violations and re-run BEFORE evaluating structural violations), and only `structural` violations that remain after conversion surface as a visible blocking error to the user instead of looping. Status-only mutations — a pass changing nothing but the plan's `status` field — skip this gate.
+
 **Deepen intent:** The word "deepen" (or "deepening") in reference to a plan is the primary trigger for the deepening fast path. When the user says "deepen the plan", "deepen my plan", "run a deepening pass", or similar, the target document is a **plan** in `docs/plans/`, not a requirements document. Use any path, keyword, or context the user provides to identify the right plan. If a path is provided, verify it is actually a plan document. If the match is not obvious, confirm with the user before proceeding.
 
 Words like "strengthen", "confidence", "gaps", and "rigor" are NOT sufficient on their own to trigger deepening. These words appear in normal editing requests ("strengthen that section about the diagram", "there are gaps in the test scenarios") and should not cause a holistic deepening pass. Only treat them as deepening intent when the request clearly targets the plan as a whole and does not name a specific section or content area to change — and even then, prefer to confirm with the user before entering the deepening flow.
@@ -506,6 +514,8 @@ Compose the plan using two paired references:
 
 The section catalog is the same regardless of format.
 
+**Entry format for KTDs.** Write every KTD as an H3 heading — `### KTDn. Title` — inside the H2 Key Technical Decisions section: IDs are `KTD<n>`, the title ends without a trailing period unless its own punctuation calls for one, and there is no marker slot. This is the literal format `scripts/extract-ktds.py` parses; the entry contract is owned by "Key Technical Decisions (KTDs)" in `references/plan-sections.md`.
+
 Omit "include when material" sections that don't carry information for this specific plan. Filling a section with placeholder prose is worse than omitting it.
 
 #### 4.3 Planning Rules
@@ -530,6 +540,7 @@ Before finalizing, check:
 - Every major decision is grounded in the origin document or research
 - Every user decision and every meaning-changing auto-applied review fix from this session is logged as a D-entry; every decision with a non-obvious reason carries a Why; no user correction is unlogged (trigger and format: "Decision log (D-entries)" in `references/plan-sections.md`)
 - Deletion test on KTDs and Approaches: delete every ID token — is the decision still understandable? If not, rewrite so the sentence carries the meaning and the ID is only a pointer
+- Every KTD in the drafted plan is heading-form — `### KTDn. Title` inside the H2 Key Technical Decisions section, per the entry contract in `references/plan-sections.md` — with no list-form, bold-paragraph, or hyphenated-ID entries
 - Every cross-reference carries its parenthetical gloss (`U3 (payment retry loop)`) — except bare IDs within the 10-source-line allowance (Phase 3.5 / "Glossed references") — and any finding or edit that would change, remove, or contradict a `Source: user` D-entry says so explicitly
 - Each implementation unit is concrete, dependency-ordered, and implementation-ready
 - If test-first or characterization-first posture was explicit or strongly implied, the relevant units carry it forward with a lightweight `Execution note`
@@ -576,6 +587,14 @@ Extension is always `.md`. Sequence number `NNN` is derived from existing plan f
 Compose the plan using the content from `references/plan-sections.md` and the format principles from `references/markdown-rendering.md`.
 
 **Write tight.** A section being material is not license to pad it. Hold every kept section to the prose-economy discipline in `references/plan-sections.md`: one idea per sentence, a requirement or unit is intent plus at most one qualifier, defer forks to Open Questions rather than specifying both arms, resolve superseded text in place rather than stacking strata — except superseded decision-log entries, which stay struck through with their Status line ("Decision log (D-entries)" in `references/plan-sections.md`). Before declaring the plan written, run the named test there — could the implementer find a contradiction in each section in one pass?
+
+**KTD format gate (before the confirmation).** Immediately after the Write, validate the plan's Key Technical Decisions section against the heading contract:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate-ktd-format.py" "<plan-path>"
+```
+
+Guarded per the script-path-resolution tiers: on platforms where `${CLAUDE_PLUGIN_ROOT}` arrives unresolvable, first resolve the script from the loaded skill directory (`<skill-dir>/../../scripts/`) or from a taegosts-skills checkout (per `docs/solutions/tooling-decisions/claude-code-plugin-script-path-resolution.md`); if still unresolvable, say so visibly and use the manual fallback — check the Key Technical Decisions section against the entry contract in `references/plan-sections.md`, recorded as an advisory. Then act on the validator's classification: `convertible` violations (non-heading-form content, malformed heading-form entries) trigger the conversion fallback — read the section, rewrite every non-conforming entry into heading form (`### KTDn. Title`), title/spec/rationale preserved as written when possible, then re-run validation. When one run reports both classes, apply the conversion fallback for ALL convertible violations and re-run validation BEFORE evaluating structural violations — only structural violations that remain after conversion surface as a blocking error (a dangling parent whose parent H3 the conversion creates is cleared, never blocked). `structural` violations (non-H2 section, stray heading, dangling `KTD<n>`-prefixed D-entry parent) surface as a visible blocking error to the user instead of looping.
 
 Confirm (use absolute path so the reference is clickable in modern terminals):
 

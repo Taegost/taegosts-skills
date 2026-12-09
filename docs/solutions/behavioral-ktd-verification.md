@@ -15,11 +15,11 @@ tags:
 
 # Behavioral KTD Criteria
 
-This document defines what a `[behavioral]` KTD is, how to write one that can be verified, and how to verify that an implementation satisfies it. It applies to plan authors, to `ts-verify-implementation` (Completeness and Correctness subagents), and to `ts-work` (implementer constraints).
+This document defines what a behavioral KTD is, how to write one that can be verified, and how to verify that an implementation satisfies it. It applies to plan authors, to `ts-verify-implementation` (Completeness and Correctness subagents), and to `ts-work` (implementer constraints).
 
 ## What is a behavioral KTD?
 
-A `[behavioral]` KTD specifies a pattern, approach, or constraint — not a literal string. It describes *what the implementation must do* or *how it must behave*, not the exact characters it must contain.
+A behavioral KTD specifies a pattern, approach, or constraint — not a literal string. It describes *what the implementation must do* or *how it must behave*, not the exact characters it must contain.
 
 Examples:
 - "The skill is based on ts-code-review's existing plan discovery logic" — describes an architectural approach
@@ -28,13 +28,21 @@ Examples:
 
 ### Classification test
 
-A KTD is behavioral if two structurally different implementations could both satisfy it. If only one exact output satisfies the KTD (a specific filename, a specific string, a specific schema), it is `[literal]`.
+A KTD is behavioral if two structurally different implementations could both satisfy it. If only one exact output satisfies the KTD (a specific filename, a specific string, a specific schema), it is literal.
 
-**Mixed KTDs must be split at authoring time.** "Based on ts-code-review's discovery logic, and the command must be named `find-plan`" is one behavioral KTD and one literal KTD. A verifier receiving a mixed KTD should flag it as a plan defect, then verify each part under its correct rubric.
+**Mixed KTDs must be split at authoring time.** "Based on ts-code-review's discovery logic, and the command must be named `find-plan`" is one behavioral KTD and one literal KTD. A verifier receiving a mixed KTD should flag it as a plan defect, then verify each part on its own terms.
 
 ## Writing a verifiable behavioral KTD
 
 Plan authors: verifiers can only check what the KTD makes checkable. Each rule below exists because the verification approach depends on it.
+
+Every KTD is an H3 heading — `### KTDn. Title` — inside the plan's `## Key Technical Decisions` section, and the whole body under the heading is the spec (entry contract: "Key Technical Decisions (KTDs)" in `skills/ts-plan/references/plan-sections.md`). For example:
+
+```markdown
+### KTD4. Ambiguity always asks the user
+
+On ambiguity, ask the user — never silently pick.
+```
 
 1. **State constraints explicitly.** Prefer "must", "never", "always", "only", "does not". A constraint the author leaves implicit may not be extracted, and an unextracted constraint is unverified.
 2. **Cite precedent when the pattern is mandatory.** "Based on ts-code-review's plan discovery logic" binds the implementer to that pattern. An uncited KTD ("discovers the plan from the docs directory") grants the implementer structural freedom — the verifier will treat any intent-preserving approach as a match. If you require the pattern, cite it; if you omit the citation, you are granting the freedom.
@@ -43,7 +51,7 @@ Plan authors: verifiers can only check what the KTD makes checkable. Each rule b
 
 ## Verification approach
 
-For each `[behavioral]` KTD, verification covers three dimensions:
+For each KTD, verification covers three dimensions:
 
 ### 1. Intent preservation
 
@@ -107,7 +115,7 @@ The lane boundary: **Completeness owns presence, Correctness owns fidelity.** Co
 
 ### ts-verify-implementation — Completeness subagent
 
-For each `[behavioral]` KTD:
+For each KTD:
 1. Find the implementation code referenced by the KTD
 2. Check intent preservation — reading only the code, does it evidence the behavior the KTD describes?
 3. Check for omissions — behavior the KTD requires with no corresponding code path
@@ -117,7 +125,7 @@ Completeness does not verify constraint satisfaction — confirming the prompt p
 
 ### ts-verify-implementation — Correctness subagent
 
-For each `[behavioral]` KTD:
+For each KTD:
 1. Extract the constraints per the definition above (semantic extraction, markers as heuristic)
 2. Verify each constraint per its type: reachable path for "must", traced branches for "never", enumerated entry points for "always"
 3. Verify the implementation's interface matches the KTD's described contract

@@ -84,8 +84,10 @@ render order — section order is owned by `references/markdown-rendering.md`
 - **Requirements** (with stable R-IDs) — what must be true after the work
   ships. Reviewer's checklist; downstream code review verifies against these.
 - **Key Technical Decisions** (KTDs) — the load-bearing choices that constrain
-  implementation. Each entry is `<decision>: <rationale>`. Without these, the
-  implementer can't tell which design choices are open and which are pinned.
+  implementation. Each entry is an H3 heading, `### KTDn. Title`, under the
+  entry contract (see "Key Technical Decisions (KTDs)" under ID and content
+  rules). Without these, the implementer can't tell which design choices are
+  open and which are pinned.
 - **Implementation Units** (with stable U-IDs) — the discrete units of work,
   sized so each is independently landable. `ts-work` consumes these to
   execute. For trivial single-step plans the work may collapse into Summary
@@ -304,6 +306,47 @@ These apply regardless of rendering format.
   the order requirements were discussed. R-IDs stay continuous across groups
   (R1, R2 in the first group; R3, R4 in the second; never restart at R1 per
   group).
+
+### Key Technical Decisions (KTDs)
+
+The entry contract for the Key Technical Decisions section. Every KTD is an
+H3 heading — `### KTDn. Title` — inside an H2 `## Key Technical Decisions`
+section. IDs are `KTD<n>`; the hyphenated `KTD-1` form is retired. The
+ID-separating period after `KTDn` is required. The title ends without a
+trailing period unless its own punctuation calls for one. No marker slot
+exists in the heading.
+
+*Consumed by ts-doc-review, ts-verify-implementation, ts-work, and
+ts-pr-fix-findings: ts-doc-review's edit passes are validation-wired and
+must emit conforming entries; the other three consume `scripts/extract-ktds.py`
+output and treat its warnings as signal. Changes here propagate to all four
+skills.*
+
+**The section's internal structure is closed.** Inside the Key Technical
+Decisions section, only these are valid:
+
+- Intro prose
+- KTD H3 entries
+- D-entry H4 blocks (`#### <section>.D<sequence>.`; the D-entry contract
+  below is unchanged)
+- Bold inline group headers (`**Grouping:**`)
+
+Any other heading inside the section is a validation failure. Sub-grouping
+within the section uses bold inline headers, never headings — H4 is reserved
+for D-entries. A heading inside a fenced code block is content, not
+structure — never a validation failure.
+
+**KTD/Requirement boundary.** Which section a statement belongs in:
+
+- A reviewer-checkable end state demanded by the stakeholder → Requirement
+- A choice among alternatives the implementer must not revisit → KTD
+- Content that is both → split into two entries
+
+Detailed authoring rules for verifiable KTDs live in
+`docs/solutions/behavioral-ktd-verification.md`; this file states the
+boundary, that document the rules. The boundary governs plan documents'
+Requirements and Key Technical Decisions sections only — brainstorm Key
+Decisions (a separate bold, unmarked surface) are outside it.
 
 ### Decision log (D-entries)
 

@@ -15,8 +15,7 @@ You are a correctness verification specialist. Your job is to confirm that every
 For each changed file in the diff:
 
 - **Logic alignment:** Does the implementation produce the behavior the plan describes? Trace inputs through branches, track state across calls, and ask "what happens when this value is X?"
-- **Behavioral KTD compliance:** For behavioral KTDs, verify the implementation satisfies the intent per `docs/solutions/behavioral-ktd-verification.md`. Does the capability exist, not just the code?
-- **Literal KTD compliance:** For literal KTDs, verify the script output shows `match: true` for all referenced files. The spec text must be satisfied exactly.
+- **KTD compliance:** Verify the implementation satisfies each KTD's intent per `docs/solutions/behavioral-ktd-verification.md`. Does the capability exist, not just the code?
 - **Intent preservation:** When the plan says "do X," does the implementation actually do X — or does it do something adjacent that might work but isn't what was specified?
 
 ## Confidence Calibration

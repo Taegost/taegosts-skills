@@ -2,17 +2,13 @@
 
 Shared domain vocabulary for this project — entities, named processes, and status concepts with project-specific meaning. Seeded with core domain vocabulary, then accretes as ts-compound and ts-compound-refresh process learnings; direct edits are fine. Glossary only, not a spec or catch-all.
 
+## Requirement
+
+A stakeholder-owned statement of what must be true after the work ships. Carries no rationale. Verified against the shipped result.
+
 ## KTD (Key Technical Decision)
 
-A labeled specification in a plan document's "Key Technical Decisions" section. Each KTD has a type marker (`[literal]` or `[behavioral]`), a title, and spec text. Unmarked KTDs default to `[literal]`.
-
-## Literal KTD
-
-A KTD whose specification requires exact string matching — regex patterns, code snippets, and exact strings. Verified deterministically by `verify-ktd-literal.py` using normalization rules from `docs/solutions/ktd-normalization-policy.md`.
-
-## Behavioral KTD
-
-A KTD whose specification requires intent matching — patterns, approaches, and constraints. Verified by LLM subagent judgment using criteria from `docs/solutions/behavioral-ktd-verification.md`.
+A planner-owned decision entry in a plan document's "Key Technical Decisions" section. Each KTD records a decision, its rationale, and the rejected alternatives. Contract owned by `skills/ts-plan/references/plan-sections.md`.
 
 ## Normalization Policy
 

@@ -83,6 +83,11 @@ while IFS= read -r file; do
   # Check for corresponding test file
   # Try patterns: tests/test-<basename>.sh, tests/test-<name>.py, tests/<name>_test.py, etc.
   basename_no_ext="$(basename "${file%.*}")"
+  # Underscore-normalized variant: this repo's Python test convention is
+  # test_<name>.py with underscores (test_extract_ktds.py for
+  # extract-ktds.py), so hyphenated script basenames also try the
+  # underscore form alongside the literal one.
+  basename_us="${basename_no_ext//-/_}"
   has_test=false
 
   # Common test file patterns
@@ -90,6 +95,7 @@ while IFS= read -r file; do
     "tests/test-${basename_no_ext}.sh" \
     "tests/test-${basename_no_ext}.py" \
     "tests/test_${basename_no_ext}.py" \
+    "tests/test_${basename_us}.py" \
     "tests/${basename_no_ext}_test.py" \
     "tests/${basename_no_ext}_test.go" \
     "tests/${basename_no_ext}.test.ts" \
@@ -97,8 +103,10 @@ while IFS= read -r file; do
     "tests/${basename_no_ext}_spec.rb" \
     "tests/scripts/test-${basename_no_ext}.sh" \
     "tests/scripts/test_${basename_no_ext}.py" \
+    "tests/scripts/test_${basename_us}.py" \
     "test/test-${basename_no_ext}.sh" \
     "test/test_${basename_no_ext}.py" \
+    "test/test_${basename_us}.py" \
     "test/${basename_no_ext}_test.go" \
   ; do
     if [[ -f "$REPO_ROOT/$test_pattern" ]]; then

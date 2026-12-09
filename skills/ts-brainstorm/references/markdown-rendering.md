@@ -108,7 +108,10 @@ contracts — the agent picks the shape that fits the content.
   bullets with bold leader labels, or as sub-headings if the field has
   multi-paragraph content.
 - **Key Technical Decisions** — bullets with bold decision name + prose
-  rationale, or numbered KTD-N pattern when traceability matters.
+  rationale. That shape is for brainstorm Key Decisions; plan documents
+  instead render KTDs as H3 headings (`### KTDn. Title`) under a
+  contract that governs plan documents only, owned by ts-plan's
+  `references/plan-sections.md`
 - **Key Flows / Acceptance Examples** — bullets with bold leader labels
   (Trigger / Actors / Steps / Outcome / Covers / Given-When-Then).
 - **Scope Boundaries** — bullets, optionally split into "Deferred for

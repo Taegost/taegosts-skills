@@ -119,8 +119,10 @@ contracts — the agent picks the shape that fits the content.
   render a flat list only when every requirement is about the same thing.
   When requirements have status, traceability, or severity that warrant
   additional columns, escalate to a table.
-- **Key Technical Decisions** — bullets with bold decision name + prose
-  rationale, or numbered KTD-N pattern when traceability matters.
+- **Key Technical Decisions** — entries render as H3 headings
+  (`### KTDn. Title`) inside the H2 section, per the entry contract owned
+  by `plan-sections.md` ("Key Technical Decisions (KTDs)" under its ID
+  and content rules); sub-grouping uses bold inline headers
 - **Scope Boundaries** — bullets, optionally split into "Deferred for
   later" / "Outside this product's identity" sub-headings when the
   positioning distinction matters.
@@ -147,9 +149,13 @@ System-Wide Impact → Acceptance Examples → Documentation / Operational
 Notes → High-Level Technical Design → Implementation Units → Sources &
 Research
 
-*Consumed by ts-doc-review: its fix-application pass cross-reads this
-order rule to place the sections its fixes create; changes here propagate
-to both skills.*
+*Consumed by ts-plan, ts-doc-review, ts-verify-implementation, ts-work,
+and ts-pr-fix-findings: ts-plan authors plan documents from these
+rendering rules; ts-doc-review's fix-application pass cross-reads the
+order rule to place the sections its fixes create, and its
+validation-wired edit passes must emit conforming KTD entries; the
+other three consume `scripts/extract-ktds.py` output and treat its
+warnings as signal. Changes here propagate to all five skills.*
 
 - **Skip absent sections.** An omitted section takes no placeholder
   position — which sections exist never changes where present ones sit.

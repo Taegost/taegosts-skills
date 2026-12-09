@@ -58,12 +58,7 @@ After loading the plan, extract the Key Technical Decisions section using the pl
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/extract-ktds.py" "<plan-path>"
 ```
 
-This returns a JSON object with `plan`, `ktds`, and `count` fields. The `ktds` field contains an array of KTDs with their type markers (`[literal]` or `[behavioral]`). Store the `ktds` array for cross-referencing in Step 4.
-
-**KTD classification:**
-- `[literal]` KTDs: Regex patterns, code snippets, exact strings. Verified using deterministic script comparison.
-- `[behavioral]` KTDs: Patterns, approaches, constraints. Verified using LLM subagent judgment.
-- If a KTD has no type marker, default to `[literal]` (safer default).
+This returns a JSON object with `plan`, `ktds`, `count`, `dentries`, and `warnings` fields. Each `ktds` entry carries `{id, title, spec, files}` — `spec` spans the KTD's whole body — and `dentries` holds the plan's decision-log entries. Store the `ktds` array for cross-referencing in Step 4. Extractor warnings mean non-contract content in the KTD section — surface the malformation to the user; a zero-KTDs `empty-section` warning is surfaced rather than silently skipping KTD verification.
 
 ### 3. Get feature branch changes
 
@@ -84,26 +79,15 @@ Each subagent receives the plan content, the git diff, and the extracted KTD lis
 
 **KTD verification workflow:**
 
-For each KTD extracted in Step 2:
+Every KTD extracted in Step 2 is verified by subagent judgment against `docs/solutions/behavioral-ktd-verification.md` — there is no deterministic lane and no script comparison step. The subagent evaluates whether the implementation follows the intent of each decision, and its verdict incorporates the KTD verification results.
 
-1. **Literal KTDs** (`[literal]` type): Run deterministic script comparison. Write the KTD spec to a unique temporary file to avoid shell interpretation of special characters and concurrent-run conflicts:
-   ```bash
-   KTD_SPEC_FILE=$(mktemp /tmp/ktd-spec-XXXXXX.txt)
-   printf '%s\n' '<KTD spec text>' > "$KTD_SPEC_FILE"
-   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/verify-ktd-literal.py" --spec-file "$KTD_SPEC_FILE" --file "<target-file>"
-   rm -f "$KTD_SPEC_FILE"
-   ```
-   The script returns JSON with `match: true/false` and a diff if mismatched. Include this output in the subagent's context.
-
-2. **Behavioral KTDs** (`[behavioral]` type): Use LLM subagent verification with criteria from `docs/solutions/behavioral-ktd-verification.md`. The subagent evaluates whether the implementation follows the intent of the decision.
-
-3. **Both types**: The subagent's verdict incorporates the KTD verification results. For literal KTDs, the script result is authoritative. For behavioral KTDs, the subagent applies the behavioral criteria.
-
-**Structured KTD input format:**
+**Structured KTD input format:** specs are whole bodies now, not line-shaped, so compact each KTD to title plus first sentence plus a pointer to the full spec:
 
 ```text
-KTD-N [type]: <spec text> | <files it applies to>
+KTD<n>: <title> — <first sentence of spec> (full spec: see KTD<n> in the plan's Key Technical Decisions section)
 ```
+
+Example: `KTD3: Use the framework's Deprecated field — hand-rolled deprecation flags drift from framework semantics. (full spec: see KTD3 in the plan's Key Technical Decisions section)`
 
 Launch all verifiers in parallel. For each verifier, read the corresponding agent file from `references/agents/` and spawn a generic subagent using the subagent template at `references/subagent-template.md`.
 

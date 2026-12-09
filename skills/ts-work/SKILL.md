@@ -66,10 +66,7 @@ Determine how to proceed based on what was provided in `<input_document>`.
      ```bash
      python3 "${CLAUDE_PLUGIN_ROOT}/scripts/extract-ktds.py" "$ARGUMENTS"
      ```
-     This returns a JSON object with `plan`, `ktds`, and `count` fields. The `ktds` field contains an array of KTDs with their type markers (`[literal]` or `[behavioral]`). For each KTD:
-     - **Literal KTDs** (`[literal]`): Present as a "verification constraint" with the exact spec text. The implementer must confirm the implementation matches the spec exactly. These are carried forward as checklist items.
-     - **Behavioral KTDs** (`[behavioral]`): Present as a constraint the implementation must satisfy. The intent is what matters, not exact string matching.
-     - **No type marker**: Default to `[literal]` (safer default).
+     This returns a JSON object with `plan`, `ktds`, and `count` fields. Extractor warnings are signal — they mean non-contract content in the KTD section, so surface the malformation to the user; a zero-KTDs warning is surfaced, never silently skipped.
 
      For Implementation Units that reference KTDs (e.g., "Update per KTD1"), inline the KTD spec text into the unit's context so the implementer doesn't need to resolve the reference.
 
