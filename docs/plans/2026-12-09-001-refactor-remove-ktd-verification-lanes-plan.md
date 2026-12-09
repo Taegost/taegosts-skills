@@ -139,6 +139,11 @@ The new wording lands in the single-lane paragraph of `skills/ts-verify-implemen
 **Why:** The verification list was absence-heavy — a dropped section would pass every check while silently deleting the operative verifier rubric U1.D3 carries.
 **Source:** review agent Test-documentation, 2026-12-09 interactive doc review (round 3)
 
+#### U1.D5. Authored-constraint ambiguity is advisory-only for verdicts
+**Decision:** The criteria doc's Correctness verdict rule and "Ambiguous cases" guidance state that an ambiguous authored constraint is reported as a plan advisory that never lowers a passing implementation verdict by itself; verification still uses the most conservative plausible reading, and violating that reading is a violation (blocking).
+**Why:** `ts-do-work-loop` retries PARTIAL verdicts, so an authored-constraint ambiguity alone would loop as an unfixable implementation failure — the advisory must reach the operator without masquerading as one (CodeRabbit finding on PR #250, user-approved disposition).
+**Source:** review agent CodeRabbit, 2026-12-09 PR #250 review, user-approved disposition
+
 ### U2. Rewire ts-verify-implementation and add blocking wording
 
 **Goal:** The verifier skill and its subagent files point at the renamed doc, and the blocking-finding wording is present.
@@ -227,7 +232,7 @@ The new wording lands in the single-lane paragraph of `skills/ts-verify-implemen
 
 **Files:** none modified
 
-**Approach:** Grep the tree for the retired vocabulary — `verify-ktd-literal`, `ktd-normalization-policy`, `behavioral-ktd-verification`, `literal KTD`, `behavioral KTD`, `deterministic lane`, `[literal]`, `[behavioral` — expecting zero hits outside the sanctioned residue: `docs/plans/`, `docs/pull_requests/`, `resources/`, the marker fixtures guarded by KTD3 (marker guards untouched), the logic-errors learning's marker-shape quotes (troubleshooting values, not weight-bearing standards), and the tooling-decision learning's dated supersession banners. Then run the repo's standard battery (pytest suites, bash suites via `scripts/run-test-suites.sh`, shellcheck, script verification) and confirm the commit gate regenerated and staged both INDEX files.
+**Approach:** Grep the tree for the retired vocabulary — `verify-ktd-literal`, `ktd-normalization-policy`, `behavioral-ktd-verification`, `literal KTD`, `behavioral KTD`, `deterministic lane`, `[literal]`, `[behavioral` — expecting zero hits outside the sanctioned residue: `docs/plans/`, `docs/pull_requests/`, `resources/`, the marker fixtures guarded by KTD3 (marker guards untouched), the logic-errors learning's marker-shape quotes (troubleshooting values, not weight-bearing standards), the tooling-decision learning's dated supersession banners, and the scheme-retirement learning written by post-compounding (`docs/solutions/conventions/scheme-retirement-supersession-banner-sanctioned-residue.md`) together with the category INDEX rows quoting its opening — the learning's subject matter is the retired vocabulary itself. Then run the repo's standard battery (pytest suites, bash suites via `scripts/run-test-suites.sh`, shellcheck, script verification) and confirm the commit gate regenerated and staged both INDEX files.
 
 **Test scenarios:** the sweep grep returns zero non-sanctioned hits; every battery component exits zero; the grammar suites pass untouched, proving R5 (marker guards keep working).
 
@@ -242,6 +247,11 @@ The new wording lands in the single-lane paragraph of `skills/ts-verify-implemen
 **Decision:** U5's requirements add R7 (PR-body Closes lines) and its verification gains the check that the PR body carries the Closes lines before ship.
 **Why:** No unit owned R7 and no repo tooling generates the lines — the five issues would stay open silently after merge if the step were forgotten.
 **Source:** user, 2026-12-09 approved review agent Test-documentation's proposal
+
+#### U5.D3. Residue extended to the scheme-retirement learning and its INDEX rows
+**Decision:** U5's residue list additionally names `docs/solutions/conventions/scheme-retirement-supersession-banner-sanctioned-residue.md` and the category INDEX rows quoting its opening paragraph.
+**Why:** The post-compounding learning documents the retirement using the retired vocabulary as its subject matter — the same residue class as the logic-errors troubleshooting quotes — and without the entry the sweep's zero-unexplained-hits bar fails on the tree the plan itself produced (CodeRabbit finding on PR #250, user-approved disposition).
+**Source:** review agent CodeRabbit, 2026-12-09 PR #250 review, user-approved disposition
 
 ---
 

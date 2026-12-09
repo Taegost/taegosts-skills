@@ -140,6 +140,24 @@ else
   die "JSON output matches expected schema (rc=$rc, output=$schema_ok)"
 fi
 
+# Given: a tracked script DELETED in the working tree (exists on main, gone here)
+# Then: no gap flagged — deleted scripts are excluded from the changed list
+git checkout main -q
+echo '#!/bin/bash' > doomed.sh
+git add doomed.sh
+git commit -q -m "add doomed script"
+git checkout -b delete-test -q
+rm doomed.sh
+output=$(python3 -c "import json, sys; d=json.loads(sys.argv[1]); print(d['count'])" "$("$SCRIPT" main 2>&1)")
+if [[ "$output" == "0" ]]; then
+  ok "excludes deleted scripts from gap detection"
+else
+  die "excludes deleted scripts from gap detection (output=$output)"
+fi
+git checkout -f main -q
+git rm -q doomed.sh
+git commit -q -m "remove doomed script"
+
 # Given: an untracked script under .claude/worktrees/ with no test file
 # Then: no gap flagged (worktree paths are excluded from scan)
 rm -f new-script.sh

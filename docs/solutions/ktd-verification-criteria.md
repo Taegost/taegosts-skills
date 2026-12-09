@@ -92,13 +92,13 @@ When intent preservation is debatable:
 2. **Check the KTD's constraints.** Constraints are hard boundaries. If the implementation satisfies all constraints but the intent is arguable, it's a match.
 3. **When still ambiguous:** Flag as a finding at the appropriate confidence anchor defined in your agent file. Describe the ambiguity and let the operator decide.
 
-When a *constraint* is ambiguous — the statement is extractable but its meaning is unclear ("handles errors appropriately") — that is a plan defect, not a verification judgment call. Flag it as an advisory finding against the plan, and verify the implementation against the most conservative plausible reading.
+When a *constraint* is ambiguous — the statement is extractable but its meaning is unclear ("handles errors appropriately") — that is a plan defect, not a verification judgment call. Flag it as an advisory finding against the plan, and verify the implementation against the most conservative plausible reading. The advisory does not lower the verdict by itself: an implementation that satisfies the most conservative plausible reading and violates nothing verdicts PASS with the advisory attached — `ts-do-work-loop` retries PARTIAL verdicts, so a plan defect must not read as an unfixable implementation failure.
 
 ## How subagents use this
 
 The role boundary: **Completeness owns presence, Correctness owns fidelity.** Completeness asks "is every KTD addressed at all?" Correctness asks "does the addressed behavior actually match?" A KTD with no corresponding implementation is a Completeness finding; a KTD with a corresponding implementation that behaves wrongly is a Correctness finding. Neither verifier re-verifies the other's dimension.
 
-A KTD violation found in the implementation is a blocking finding, never a suggestion. The advisory path is a separate finding class: an ambiguous authored *constraint* is a plan defect, not an implementation defect, and is reported as an advisory against the plan (see "Ambiguous cases") — the implementation is still verified against the most conservative plausible reading.
+A KTD violation found in the implementation is a blocking finding, never a suggestion. The advisory path is a separate finding class: an ambiguous authored *constraint* is a plan defect, not an implementation defect, and is reported as an advisory against the plan (see "Ambiguous cases") — the implementation is still verified against the most conservative plausible reading. The advisory never lowers the verdict by itself.
 
 ### ts-verify-implementation — Completeness subagent
 
@@ -116,6 +116,6 @@ For each KTD:
 1. Extract the constraints per the definition above (semantic extraction, markers as heuristic)
 2. Verify each constraint per its type: reachable path for "must", traced branches for "never", enumerated entry points for "always"
 3. Verify the implementation's interface matches the KTD's described contract
-4. Report: PASS, FAIL with the specific violated constraint and the code path that violates it, or PARTIAL (some constraints are satisfied but others are violated or ambiguous — report each violated or ambiguous constraint with its code path, and flag ambiguous constraints as plan defects)
+4. Report: PASS, FAIL with the specific violated constraint and the code path that violates it, or PARTIAL (some constraints are satisfied but others are violated — report each violated constraint with its code path). An ambiguous authored *constraint* does not lower the verdict: verify against its most conservative plausible reading, report the ambiguity as a plan advisory alongside the verdict, and count a violation of that reading as a violation — when nothing is violated, the KTD's verdict reflects the satisfied constraints alone.
 
 Correctness does not re-check presence — a KTD with no implementation at all is Completeness's finding.

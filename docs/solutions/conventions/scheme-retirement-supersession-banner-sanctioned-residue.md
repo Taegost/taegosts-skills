@@ -26,7 +26,7 @@ tags: [supersession-banner, sanctioned-residue, retired-scheme, reference-hygien
 
 ## Context
 
-This repo retired its `[literal]`/`[behavioral] KTD verification tag scheme outright (the #135 removal ruling; epic #247's PR B, executed per `docs/plans/2026-12-09-001-refactor-remove-ktd-verification-lanes-plan.md`). The scheme was not confined to the files being deleted: a learning doc described its machinery in present tense, skill files pointed at its policy doc by path, README and standards examples cited it, and an unrelated troubleshooting learning quoted its marker syntax as bug-reproduction data. Deleting the script and its policy doc alone would have left every one of those surfaces making false claims about deleted files.
+This repo retired its `[literal]`/`[behavioral]` KTD verification tag scheme outright (the #135 removal ruling; epic #247's PR B, executed per `docs/plans/2026-12-09-001-refactor-remove-ktd-verification-lanes-plan.md`). The scheme was not confined to the files being deleted: a learning doc described its machinery in present tense, skill files pointed at its policy doc by path, README and standards examples cited it, and an unrelated troubleshooting learning quoted its marker syntax as bug-reproduction data. Deleting the script and its policy doc alone would have left every one of those surfaces making false claims about deleted files.
 
 A retirement of this shape has two failure modes, and this removal built guards against both:
 
@@ -81,7 +81,7 @@ Before sweeping, classify each affected learning (user ruling, 2026-12-09):
 
 Two tooling caveats surfaced during the removal; both generalize:
 
-- **Coverage tooling counts deletions as changes.** `scripts/detect-coverage-gaps.sh` flagged the just-deleted `verify-ktd-literal.py` as a changed script needing a test file. Expect this false-positive class after any hard delete; dismiss it at consolidation rather than answering it with tests for deleted code.
+- **Coverage tooling counts deletions as changes.** `scripts/detect-coverage-gaps.sh` flagged the just-deleted `verify-ktd-literal.py` as a changed script needing a test file. Dismiss that false-positive class at consolidation rather than answering it with tests for deleted code. (Fixed in this PR: the detector's changed-file discovery now excludes deleted paths, so hard-deleted scripts no longer produce gaps.)
 - **Plugin-cache skill text can lag the live branch.** Skill reference text read from the plugin cache showed pre-branch paths during a session that renamed files. When writing verifier spawn prompts — or any path-bearing dispatch — read paths from the live branch, not from cached skill text. A stale path does not fail loudly; it degrades into re-dispatch loops before any fallback triggers.
 
 ## Why This Matters
