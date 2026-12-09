@@ -10,10 +10,6 @@ A stakeholder-owned statement of what must be true after the work ships. Carries
 
 A planner-owned decision entry in a plan document's "Key Technical Decisions" section. Each KTD records a decision, its rationale, and the rejected alternatives. Contract owned by `skills/ts-plan/references/plan-sections.md`.
 
-## Normalization Policy
-
-The rules for comparing literal KTD specs against implementations. Covers whitespace stripping, ANSI-C quoting normalization, inline code backtick removal, and multi-line comparison. Defined in `docs/solutions/ktd-normalization-policy.md`.
-
 ## Agent
 
 A subagent prompt file that defines a specialist's identity, scope, and output contract. Used as the canonical term; "persona" is deprecated. Each agent file lives in a skill's `references/agents/` directory and is dispatched by the skill's orchestrator. See `docs/standards/agent-standards.md` for the full definition format.
@@ -133,3 +129,15 @@ Proposed (issue #239 — not yet implemented): a gate that denies a skill's deci
 ## Read Receipt
 
 Proposed (issue #239 — not yet implemented): the printed acknowledgment line `<path> (<N> lines) read` confirming a required reference was read to EOF, generalizing the subagent bootstrap-ack shape to orchestrator reads. The count is verified against the file on disk, not trusted from transcription. In headless runs, where no question fires, the receipt lines are the only read evidence and travel in the headless envelope.
+
+## Supersession banner
+
+A dated italic line placed directly under a learning-section heading, marking the section superseded by a later decision and naming where the live behavior moved. The section body stays verbatim beneath it — the banner preserves history while stopping it from being read as current guidance. A banner suits a section whose history still teaches; a voided document gets hard deletion instead, never a banner.
+
+## Sanctioned residue
+
+The explicit, reasoned list of locations where retired vocabulary may legitimately remain after a scheme's removal. A conformance sweep over the retired patterns expects zero hits outside this list, and each entry names why its surviving mentions are legitimate — so a future cleanup pass cannot mistake preserved data for drift.
+
+## Weight-bearing
+
+The classification for a learning that defines standards or documents machinery that skills and verifiers consume, obligating live-prose updates when that machinery changes. Contrast a troubleshooting learning, whose retired-vocabulary quotes are diagnostic data: it stays untouched and is recorded as sanctioned residue instead.

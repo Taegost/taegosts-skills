@@ -3,6 +3,8 @@
 # Usage: detect-coverage-gaps.sh [base_branch]
 #
 # Discovers changed files autonomously via git diff + git ls-files.
+# Deleted paths are excluded (--diff-filter=d), and paths absent from the
+# worktree are skipped — a deleted script needs no test.
 # For any changed script file, checks whether a corresponding test exists in tests/.
 # No line threshold — if a script was changed, it needs a test.
 # Output: JSON report of gaps found (or empty if no gaps).
@@ -13,8 +15,9 @@ if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
   echo ""
   echo "Flag changed scripts that have no corresponding test file."
   echo "Discovers changed files autonomously via git diff + git ls-files"
-  echo "(excluding worktree checkouts). No line threshold — if a script was"
-  echo "changed, it needs a test."
+  echo "(excluding worktree checkouts; deleted paths are excluded, and paths"
+  echo "absent from the worktree are skipped — a deleted script needs no"
+  echo "test). No line threshold — if a script was changed, it needs a test."
   echo ""
   echo "Output: JSON report of gaps found"
   echo "({\"gaps\": [...], \"count\": N}; empty list when there are none)."
@@ -47,11 +50,12 @@ else
   }
 fi
 
-# Get all changed files (diff + untracked), excluding worktree checkouts
+# Get all changed files (diff + untracked), excluding worktree checkouts and
+# deleted paths (--diff-filter=d — a deleted script needs no test file)
 CHANGED_FILES=$(
   {
-    git diff --name-only "$BASE_BRANCH" 2>/dev/null || true
-    git diff --name-only --cached 2>/dev/null || true
+    git diff --name-only --diff-filter=d "$BASE_BRANCH" 2>/dev/null || true
+    git diff --name-only --diff-filter=d --cached 2>/dev/null || true
     git ls-files --others --exclude-standard 2>/dev/null || true
   } | { grep -v '^\.claude/worktrees/' || true; } | sort -u
 )
@@ -65,6 +69,12 @@ GAP_COUNT=0
 
 while IFS= read -r file; do
   [[ -z "$file" ]] && continue
+
+  # Skip paths absent from the worktree: a staged modification later deleted
+  # unstaged resurfaces as modified via the cached diff, but an absent
+  # script needs no test file (repo-root-anchored — git emits root-relative
+  # paths, and the detector may be invoked from a subdirectory)
+  [[ -f "$REPO_ROOT/$file" ]] || continue
 
   # Skip non-script files
   ext="${file##*.}"

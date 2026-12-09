@@ -79,7 +79,7 @@ Each subagent receives the plan content, the git diff, and the extracted KTD lis
 
 **KTD verification workflow:**
 
-Every KTD extracted in Step 2 is verified by subagent judgment against `docs/solutions/behavioral-ktd-verification.md` — there is no deterministic lane and no script comparison step. The subagent evaluates whether the implementation follows the intent of each decision, and its verdict incorporates the KTD verification results.
+Every KTD extracted in Step 2 is verified by subagent judgment against `docs/solutions/ktd-verification-criteria.md`. The subagent evaluates whether the implementation follows the intent of each decision, and its verdict incorporates the KTD verification results. A KTD violation found in the implementation is a blocking finding, never a suggestion.
 
 **Structured KTD input format:** specs are whole bodies now, not line-shaped, so compact each KTD to title plus first sentence plus a pointer to the full spec:
 

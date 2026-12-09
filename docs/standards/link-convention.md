@@ -14,15 +14,15 @@ All markdown links must use the standard `[name](uri)` format.
 
 ### Requirements
 
-- **Display text** must be descriptive and human-readable (e.g., `[KTD Normalization Policy](ktd-normalization-policy.md)` not `[click here](ktd-normalization-policy.md)`).
-- **URI** must be a relative path for in-repo references (e.g., `../solutions/ktd-normalization-policy.md`).
+- **Display text** must be descriptive and human-readable (e.g., `[KTD Verification Criteria](ktd-verification-criteria.md)` not `[click here](ktd-verification-criteria.md)`).
+- **URI** must be a relative path for in-repo references (e.g., `../solutions/ktd-verification-criteria.md`).
 - Bare URLs (e.g., `https://example.com/file.md`) are not permitted as standalone references — they must be wrapped in link syntax.
 - Image links follow the same convention: `![alt text](uri)`.
 
 ### Examples
 
 ```markdown
-See the [KTD Normalization Policy](../solutions/ktd-normalization-policy.md) for details.
+See the [KTD Verification Criteria](../solutions/ktd-verification-criteria.md) for details.
 
 The [agent standards](agent-standards.md) define the frontmatter schema.
 ```

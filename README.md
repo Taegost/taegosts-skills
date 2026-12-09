@@ -225,8 +225,7 @@ taegosts-skills/
 │   │   ├── documentation-gaps/
 │   │   ├── tooling-decisions/
 │   │   ├── workflow-issues/
-│   │   ├── behavioral-ktd-verification.md
-│   │   ├── ktd-normalization-policy.md
+│   │   ├── ktd-verification-criteria.md
 │   │   └── INDEX.md
 │   ├── INDEX.md
 │   └── ROUTING.md             # Central documentation navigation hub
@@ -262,4 +261,4 @@ taegosts-skills/
 
 - **`.claude-plugin/marketplace.json`** — The marketplace manifest. It registers this repository as a marketplace and lists the plugin (`taegosts-skills`, `source: "./"`). Claude Code discovers skills from the plugin root's `skills/` directory, not from this file's contents.
 - **`skills/<name>/SKILL.md`** — Each skill is a directory containing a `SKILL.md` with frontmatter (`name`, `description`, `user_invocable: true`) and the skill instructions.
-- **`docs/`** — Planning and knowledge capture. Claude Code doesn't consume these files itself at runtime, but skills may read them (e.g., `/ts-verify-implementation` reads `docs/solutions/behavioral-ktd-verification.md`; `scripts/solutions-search.sh` queries `docs/solutions/`).
+- **`docs/`** — Planning and knowledge capture. Claude Code doesn't consume these files itself at runtime, but skills may read them (e.g., `/ts-verify-implementation` reads `docs/solutions/ktd-verification-criteria.md`; `scripts/solutions-search.sh` queries `docs/solutions/`).

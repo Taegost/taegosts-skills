@@ -4,7 +4,7 @@ description: "Index of documentation in docs/solutions/conventions/."
 status: active
 version: "1.0"
 created: 2026-07-08
-last-updated: 2026-10-08
+last-updated: 2026-12-09
 owner: wave-2-dispatch-index-automation
 dependencies: []
 tags: [index]
@@ -28,5 +28,6 @@ New convention docs from `ts-compound` belong here. A new *enforced rule* the re
 | Link | Description |
 |------|-------------|
 | [automatic-test-dispatch.md](./automatic-test-dispatch.md) | When `ts-work` implemented a plan that changed scripts, no tests were created or updated. The `implementer-general` agent explicitly refused to touch tests. The `implementer-tests` agent only wrote... |
+| [scheme-retirement-supersession-banner-sanctioned-residue.md](./scheme-retirement-supersession-banner-sanctioned-residue.md) | This repo retired its `[literal]`/`[behavioral]` KTD verification tag scheme outright (the #135 removal ruling; epic #247's PR B, executed per `docs/plans/2026-12-09-001-refactor-remove-ktd-verific... |
 | [skill-namespace-prefix-convention.md](./skill-namespace-prefix-convention.md) | This Claude Code plugin repository originally shipped multiple skills with the `ce-` prefix (inherited from the Compound Engineering plugin). When multiple plugins in the same `.claude/plugins/cach... |
 | [subagent-bootstrap-dispatch.md](./subagent-bootstrap-dispatch.md) | When an orchestrator skill dispatches subagents, it must provide the subagent with its operating contract (template/agent file), output schema, and target document. The original pattern (inline-con... |
