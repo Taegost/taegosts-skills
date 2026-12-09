@@ -1,6 +1,7 @@
 ---
-title: "Behavioral KTD verification criteria"
+title: "KTD verification criteria"
 date: 2026-07-02
+last_updated: 2026-12-09
 category: docs/solutions
 module: skills/ts-verify-implementation
 problem_type: best_practice
@@ -9,30 +10,14 @@ severity: low
 tags:
   - ktd
   - verification
-  - behavioral
   - plan-validation
 ---
 
-# Behavioral KTD Criteria
+# KTD Verification Criteria
 
-This document defines what a behavioral KTD is, how to write one that can be verified, and how to verify that an implementation satisfies it. It applies to plan authors, to `ts-verify-implementation` (Completeness and Correctness subagents), and to `ts-work` (implementer constraints).
+This document defines how to write a KTD that can be verified, and how to verify that an implementation satisfies it. It applies to plan authors, to `ts-verify-implementation` (the Completeness, Correctness, and Scope subagents), and to `ts-work` (implementer constraints).
 
-## What is a behavioral KTD?
-
-A behavioral KTD specifies a pattern, approach, or constraint — not a literal string. It describes *what the implementation must do* or *how it must behave*, not the exact characters it must contain.
-
-Examples:
-- "The skill is based on ts-code-review's existing plan discovery logic" — describes an architectural approach
-- "On ambiguity, always ask the user — never silently pick" — describes a behavioral constraint
-- "The script returns the plan path or empty — it does not prompt the user" — describes an interface contract
-
-### Classification test
-
-A KTD is behavioral if two structurally different implementations could both satisfy it. If only one exact output satisfies the KTD (a specific filename, a specific string, a specific schema), it is literal.
-
-**Mixed KTDs must be split at authoring time.** "Based on ts-code-review's discovery logic, and the command must be named `find-plan`" is one behavioral KTD and one literal KTD. A verifier receiving a mixed KTD should flag it as a plan defect, then verify each part on its own terms.
-
-## Writing a verifiable behavioral KTD
+## Writing a verifiable KTD
 
 Plan authors: verifiers can only check what the KTD makes checkable. Each rule below exists because the verification approach depends on it.
 
@@ -81,9 +66,9 @@ Does the implementation stay within the scope described by the KTD?
 
 **Test:** "Does the implementation do more or less than the KTD describes?"
 
-Ownership of the two halves is split across lanes (see "How subagents use this"):
+Ownership of the two halves is split between the verifier roles (see "How subagents use this"):
 - **Omission** — behavior the KTD requires but the implementation lacks — is a Completeness finding.
-- **Addition (scope creep)** — behavior the implementation has but the KTD doesn't describe — is owned by the Scope subagent, not by this rubric's lanes. Completeness and Correctness verifiers who notice scope creep note it in passing without filing it as their own finding, to avoid duplicates.
+- **Addition (scope creep)** — behavior the implementation has but the KTD doesn't describe — is owned by the Scope subagent, not by the Completeness and Correctness rubric. Completeness and Correctness verifiers who notice scope creep note it in passing without filing it as their own finding, to avoid duplicates.
 
 **Significance test for scope creep:** an addition is significant if it introduces new persistence, new external side effects, new user-facing surface, or new files. Additional defensive handling *within* the described behavior (input validation, clearer error messages on the already-described failure path) is not significant and is acceptable under a match.
 
@@ -111,7 +96,9 @@ When a *constraint* is ambiguous — the statement is extractable but its meanin
 
 ## How subagents use this
 
-The lane boundary: **Completeness owns presence, Correctness owns fidelity.** Completeness asks "is every KTD addressed at all?" Correctness asks "does the addressed behavior actually match?" A KTD with no corresponding implementation is a Completeness finding; a KTD with a corresponding implementation that behaves wrongly is a Correctness finding. Neither lane re-verifies the other's dimension.
+The role boundary: **Completeness owns presence, Correctness owns fidelity.** Completeness asks "is every KTD addressed at all?" Correctness asks "does the addressed behavior actually match?" A KTD with no corresponding implementation is a Completeness finding; a KTD with a corresponding implementation that behaves wrongly is a Correctness finding. Neither verifier re-verifies the other's dimension.
+
+A KTD violation found in the implementation is a blocking finding, never a suggestion. The advisory path is a separate finding class: an ambiguous authored *constraint* is a plan defect, not an implementation defect, and is reported as an advisory against the plan (see "Ambiguous cases") — the implementation is still verified against the most conservative plausible reading.
 
 ### ts-verify-implementation — Completeness subagent
 

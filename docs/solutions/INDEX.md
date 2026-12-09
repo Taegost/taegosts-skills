@@ -4,7 +4,7 @@ description: "Index of documentation in docs/solutions/."
 status: active
 version: "1.0"
 created: 2026-07-08
-last-updated: 2026-12-08
+last-updated: 2026-12-09
 owner: wave-2-dispatch-index-automation
 dependencies: []
 tags: [index]
@@ -18,8 +18,8 @@ Paths below are relative to this index's directory. On Claude Code marketplace i
 
 | Link | Description |
 |------|-------------|
-| [behavioral-ktd-verification.md](./behavioral-ktd-verification.md) | This document defines what a behavioral KTD is, how to write one that can be verified, and how to verify that an implementation satisfies it. It applies to plan authors, to `ts-verify-implementatio... |
 | [ktd-normalization-policy.md](./ktd-normalization-policy.md) | This document defines the normalization rules for comparing `[literal]` KTD specifications against implementations. These rules are applied by `scripts/verify-ktd-literal.py` and by the Completenes... |
+| [ktd-verification-criteria.md](./ktd-verification-criteria.md) | This document defines how to write a KTD that can be verified, and how to verify that an implementation satisfies it. It applies to plan authors, to `ts-verify-implementation` (the Completeness, Co... |
 | [architecture-patterns/INDEX.md](architecture-patterns/INDEX.md) | Index of documentation in docs/solutions/architecture-patterns/. |
 | [conventions/INDEX.md](conventions/INDEX.md) | Index of documentation in docs/solutions/conventions/. |
 | [design-patterns/INDEX.md](design-patterns/INDEX.md) | Index of documentation in docs/solutions/design-patterns/. |
