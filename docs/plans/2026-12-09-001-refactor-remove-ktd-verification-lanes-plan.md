@@ -142,7 +142,7 @@ The new wording lands in the single-lane paragraph of `skills/ts-verify-implemen
 #### U1.D5. Authored-constraint ambiguity is advisory-only for verdicts
 **Decision:** The criteria doc's Correctness verdict rule and "Ambiguous cases" guidance state that an ambiguous authored constraint is reported as a plan advisory that never lowers a passing implementation verdict by itself; verification still uses the most conservative plausible reading, and violating that reading is a violation (blocking).
 **Why:** `ts-do-work-loop` retries PARTIAL verdicts, so an authored-constraint ambiguity alone would loop as an unfixable implementation failure — the advisory must reach the operator without masquerading as one (CodeRabbit finding on PR #250, user-approved disposition).
-**Source:** review agent CodeRabbit, 2026-12-09 PR #250 review, user-approved disposition
+**Source:** user, 2026-12-09 PR #250 review — approved disposition of CodeRabbit's finding
 
 ### U2. Rewire ts-verify-implementation and add blocking wording
 
@@ -251,7 +251,7 @@ The new wording lands in the single-lane paragraph of `skills/ts-verify-implemen
 #### U5.D3. Residue extended to the scheme-retirement learning and its INDEX rows
 **Decision:** U5's residue list additionally names `docs/solutions/conventions/scheme-retirement-supersession-banner-sanctioned-residue.md` and the category INDEX rows quoting its opening paragraph.
 **Why:** The post-compounding learning documents the retirement using the retired vocabulary as its subject matter — the same residue class as the logic-errors troubleshooting quotes — and without the entry the sweep's zero-unexplained-hits bar fails on the tree the plan itself produced (CodeRabbit finding on PR #250, user-approved disposition).
-**Source:** review agent CodeRabbit, 2026-12-09 PR #250 review, user-approved disposition
+**Source:** user, 2026-12-09 PR #250 review — approved disposition of CodeRabbit's finding
 
 ---
 

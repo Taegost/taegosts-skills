@@ -81,7 +81,7 @@ Before sweeping, classify each affected learning (user ruling, 2026-12-09):
 
 Two tooling caveats surfaced during the removal; both generalize:
 
-- **Coverage tooling counts deletions as changes.** `scripts/detect-coverage-gaps.sh` flagged the just-deleted `verify-ktd-literal.py` as a changed script needing a test file. Dismiss that false-positive class at consolidation rather than answering it with tests for deleted code. (Fixed in this PR: the detector's changed-file discovery now excludes deleted paths, so hard-deleted scripts no longer produce gaps.)
+- **Coverage tooling counts deletions as changes.** During this removal, `scripts/detect-coverage-gaps.sh` flagged the just-deleted `verify-ktd-literal.py` as a changed script needing a test file. Dismiss that false-positive class at consolidation rather than answering it with tests for deleted code — or fix it at the root by excluding deleted paths from the detector's changed-file discovery (`--diff-filter=d`), as this repo did.
 - **Plugin-cache skill text can lag the live branch.** Skill reference text read from the plugin cache showed pre-branch paths during a session that renamed files. When writing verifier spawn prompts — or any path-bearing dispatch — read paths from the live branch, not from cached skill text. A stale path does not fail loudly; it degrades into re-dispatch loops before any fallback triggers.
 
 ## Why This Matters
