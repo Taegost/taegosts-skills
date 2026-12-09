@@ -18,12 +18,12 @@ Function-level (inline fixtures, no subprocess):
 - superseded struck-through D-entries parse with status/superseded_by
   and a pointer that resolves its replacement; non-KTD parents
   (Global.D1) extract and never dangle
-- non-heading-form entries never extract: reserved-shape list/bold
-  entries warn (kind legacy-shaped, with line position) and never join
-  the preceding spec — even directly after a valid KTD H3's body (AE2);
-  the retired list format after a D-entry body warns instead of
-  extracting (flipped premise); a non-D-entry H4 warns as unrecognized
-  content instead of appending (flipped premise)
+- non-heading-form entries never extract: reserved-shape list/bold/
+  ordered (U3.D3) entries warn (kind legacy-shaped, with line position)
+  and never join the preceding spec — even directly after a valid KTD
+  H3's body (AE2); the retired list format after a D-entry body warns
+  instead of extracting (flipped premise); a non-D-entry H4 warns as
+  unrecognized content instead of appending (flipped premise)
 - marker-bearing, titleless, and non-KTD<n> ID headings warn
   (unrecognized-content / malformed-heading) and never extract
 - spec bullet lists whose items do not begin with KTD<n> stay spec;
@@ -32,9 +32,13 @@ Function-level (inline fixtures, no subprocess):
   line never warns (Requirements.D13); a fenced `## Example` heading
   never terminates the section (Requirements.D15)
 - a blank-line bullet inside a D-entry body fabricates no KTD
-- a dangling KTD-prefixed D-entry parent extracts with a warning
+- a dangling KTD-prefixed D-entry parent extracts with a warning —
+  even in a sectionless document, where warn-not-drop still holds
+  (Requirements.D17)
 - a plan-wide D-entry H4 outside the section extracts (document-wide
   scan, R8)
+- a duplicate Key Technical Decisions H2 warns (duplicate-ktd-section,
+  U3.D5) and KTDs after the second heading stay out of ktds/count
 
 CLI-level (subprocess over tmp files):
 
@@ -46,7 +50,7 @@ CLI-level (subprocess over tmp files):
 - count counts ktds[] only — dentries never counted; dentry records
   carry {id, parent, title, status, superseded_by} (KTD3.D1); warnings
   surface in the JSON array and on stderr
-- the plan document itself extracts conforming: count 9, 35 dentries,
+- the plan document itself extracts conforming: count 9, 45 dentries,
   zero warnings
 
 Import bootstrap mirrors tests/scripts/test_update_indexes.py: the script's
@@ -385,6 +389,50 @@ def test_hyphenated_and_marker_slot_legacy_forms_warn_and_stay_out_of_spec():
     assert warnings[1].lineno == 7
 
 
+def test_ordered_legacy_list_after_ktd_body_warns_and_stays_out_of_spec():
+    # U3.D3: an ordered-list marker joins the reserved-shape strip — a
+    # numbered legacy entry after a valid KTD H3 warns with position and
+    # never joins the spec as ordinary prose
+    content = (
+        "## Key Technical Decisions\n\n"
+        "### KTD3. Real entry\n\n"
+        "Spec prose.\n"
+        "1. KTD-3: Retry policy\n"
+    )
+    ktds = extract_ktds(content)
+    assert [k["id"] for k in ktds] == ["KTD3"]
+    assert ktds[0]["spec"] == "Spec prose."
+    assert "Retry policy" not in ktds[0]["spec"]
+
+    warnings = parse_document(content).warnings
+    assert [w.kind for w in warnings] == ["legacy-shaped"]
+    assert warnings[0].lineno == 6
+    assert warnings[0].excerpt == "1. KTD-3: Retry policy"
+
+
+def test_duplicate_ktd_section_ktds_after_it_stay_out():
+    # U3.D5: the second Key Technical Decisions H2 still terminates the
+    # first section, so KTDs after it are absent from ktds/count — but
+    # the duplicate is reported at its own line, never silent
+    content = (
+        "## Key Technical Decisions\n\n"
+        "### KTD1. First\n\n"
+        "Spec one.\n\n"
+        "## Key Technical Decisions\n\n"
+        "### KTD2. Second\n\n"
+        "Spec two.\n"
+    )
+    ktds = extract_ktds(content)
+    assert [k["id"] for k in ktds] == ["KTD1"]
+    assert ktds[0]["spec"] == "Spec one."
+    assert "Spec two." not in ktds[0]["spec"]
+
+    warnings = parse_document(content).warnings
+    assert [(w.kind, w.lineno) for w in warnings] == [
+        ("duplicate-ktd-section", 7)
+    ]
+
+
 def test_legacy_bold_form_warns_even_directly_after_ktd_body():
     # The retired bold-paragraph form; position after a heading never
     # converts a legacy-shaped line into spec text (AE2)
@@ -576,6 +624,27 @@ def test_dangling_dentry_parent_extracts_with_warning():
     assert "no KTD5 heading" in parse.warnings[0].excerpt
 
 
+def test_sectionless_document_dangling_dentry_extracts_with_warning():
+    # Requirements.D17: warn-not-drop holds with no section — the
+    # document-wide D-entry scan (Requirements.D10) collects the entry
+    # and the dangling parent warns even though the document has no Key
+    # Technical Decisions section (the validator fails this shape with
+    # dangling-dentry-parent, structural)
+    content = (
+        "# Plan\n\n"
+        "## Requirements\n\n"
+        "- R1. Thing\n\n"
+        "#### KTD1.D1. Orphan decision\n"
+        "**Decision:** No KTD1 heading exists.\n"
+    )
+    parse = parse_document(content)
+    assert parse.section is None
+    assert [d.id for d in parse.dentries] == ["KTD1.D1"]
+    kinds = [(w.kind, w.lineno) for w in parse.warnings]
+    assert kinds == [("dangling-parent", 7)]
+    assert "no KTD1 heading" in parse.warnings[0].excerpt
+
+
 def test_plan_wide_dentry_outside_section_extracts():
     # R8 / Requirements.D10: the D-entry scan is document-wide
     content = (
@@ -737,9 +806,10 @@ def test_dentry_record_and_warning_json_shapes(tmp_path):
 
 def test_real_plan_document_extracts_conforming():
     # The plan's own KTD section is conforming: KTD1-KTD9 (KTD2 is the
-    # removed-rule tombstone entry), 37 D-entries (35 authored + U4.D3
-    # + U3.D2, appended during execution per the append-only ledger),
-    # zero warnings
+    # removed-rule tombstone entry), 45 D-entries (35 authored + U4.D3
+    # + U3.D2 + U3.D3 + U3.D4 + U3.D5 + U3.D6 + Requirements.D17 +
+    # Requirements.D18 + U2.D5 + U2.D6, appended during execution per
+    # the append-only ledger), zero warnings
     if not _PLAN_DOC.exists():
         pytest.skip(f"plan document absent: {_PLAN_DOC}")
     stdout, stderr, rc = run_extractor(str(_PLAN_DOC))
@@ -749,6 +819,6 @@ def test_real_plan_document_extracts_conforming():
     assert [k["id"] for k in payload["ktds"]] == [
         f"KTD{i}" for i in range(1, 10)
     ]
-    assert len(payload["dentries"]) == 37
+    assert len(payload["dentries"]) == 45
     assert payload["warnings"] == []
     assert stderr == ""

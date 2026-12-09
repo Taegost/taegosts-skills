@@ -7,7 +7,9 @@ Covers the module's public API directly (no subprocess):
   tail), and first_lineno offsets
 - find_ktd_section_span / find_ktd_section: exact-H2 pin (same-title
   H1/H3/H4 never match), H1/H2 termination, fence-aware termination
-  (Requirements.D15), span bounds, and the absent-section None
+  (Requirements.D15), a fenced section heading before the real H2 never
+  discovered (Requirements.D15), span bounds, and the absent-section
+  None
 - parse_heading: ATX levels, bare headings, non-headings
 - parse_ktd_heading: conforming `### KTDn. Title` (titles may keep their
   own trailing period, KTD1.D1), marker-bearing, titleless, and
@@ -16,13 +18,14 @@ Covers the module's public API directly (no subprocess):
   struck-through superseded headings, and non-D-entry H4 rejection
 - parse_status_line: the superseded pointer, other kinds normalized to
   the Status value's first word, and non-Status lines
-- classify_content_line: the reserved legacy shape after list and bold
-  markers across the `.`, `:`, and `—` separators, the retired
-  hyphenated ID and marker-slot content lines (U3.D2), `KTD<n>.D<m>`
-  references not reserved, and clean prose
+- classify_content_line: the reserved legacy shape after list, bold,
+  and ordered-list (U3.D3) markers across the `.`, `:`, and `—`
+  separators, the retired hyphenated ID and marker-slot content lines
+  (U3.D2), `KTD<n>.D<m>` references not reserved, and clean prose
 - parse_document: integration over ktds / dentries / warnings / ktd_ids,
   including the document-wide D-entry scan, dangling-parent reporting,
-  and the fenced-content exemptions
+  the fenced-content exemptions, and duplicate-section reporting
+  (U3.D5)
 
 Import bootstrap mirrors tests/scripts/test_update_indexes.py and
 tests/scripts/test_index_common.py: scripts/lib/ is not on sys.path, so
@@ -39,6 +42,7 @@ if _LIB_DIR not in sys.path:
 
 from ktd_contract import (  # noqa: E402
     KIND_DANGLING_PARENT,
+    KIND_DUPLICATE_SECTION,
     KIND_LEGACY_SHAPED,
     KIND_MALFORMED_HEADING,
     KIND_UNRECOGNIZED,
@@ -184,6 +188,45 @@ def test_fenced_h1_h2_do_not_terminate():
     assert "tail" in span.text
 
 
+def test_fenced_section_heading_before_real_section_not_discovered():
+    # Requirements.D15 (round-5 coverage): a fenced `## Key Technical
+    # Decisions` line before the real H2 is content, never the section
+    # heading — discovery returns the real section's span
+    content = (
+        "# Plan\n\n"
+        "```markdown\n"
+        "## Key Technical Decisions\n"
+        "```\n\n"
+        "## Key Technical Decisions\n\n"
+        "### KTD1. Entry\n\n"
+        "Spec.\n"
+    )
+    span = find_ktd_section_span(content)
+    assert span is not None
+    # The real heading at line 7, not the fenced line at line 4
+    assert span.heading_lineno == 7
+    assert span.text.startswith("### KTD1. Entry")
+    # A fenced heading alone creates no section at all
+    assert find_ktd_section_span(
+        "```markdown\n## Key Technical Decisions\n```\n"
+    ) is None
+
+
+def test_span_terminates_at_indented_h2_up_to_three_spaces():
+    # U3.D4: `   ## Next` (0-3 leading spaces) terminates the section;
+    # `    ## Next` (4 spaces, an indented code block) never does
+    content = "## Key Technical Decisions\n\nbody\n\n   ## Next\n\nlater\n"
+    span = find_ktd_section_span(content)
+    assert span is not None
+    assert span.text == "body"
+
+    content4 = "## Key Technical Decisions\n\nbody\n\n    ## Next\n\nlater\n"
+    span4 = find_ktd_section_span(content4)
+    assert span4 is not None
+    assert "    ## Next" in span4.text
+    assert "later" in span4.text
+
+
 def test_find_ktd_section_absent_returns_none():
     assert find_ktd_section("# Plan\n\nbody\n") is None
 
@@ -224,6 +267,14 @@ def test_parse_ktd_heading_rejections():
     assert parse_ktd_heading("#### KTD1. Title") is None  # wrong level
 
 
+def test_parse_ktd_heading_accepts_up_to_three_leading_spaces():
+    # U3.D4: CommonMark allows 0-3 leading spaces on ATX headings;
+    # four or more is an indented code block, never a heading
+    assert parse_ktd_heading("  ### KTD5. Title") == ("KTD5", "Title")
+    assert parse_ktd_heading("   ### KTD5. Title") == ("KTD5", "Title")
+    assert parse_ktd_heading("    ### KTD5. Title") is None
+
+
 # --------------------------------------------------------- parse_dentry_heading
 
 
@@ -257,6 +308,17 @@ def test_parse_dentry_heading_struck_through():
     assert dentry.parent == "KTD2"
     assert dentry.title == "Old ruling"
     assert dentry.struck is True
+
+
+def test_parse_dentry_heading_accepts_leading_spaces():
+    # U3.D4: 0-3 leading spaces are CommonMark heading whitespace;
+    # four or more is an indented code block, never a D-entry heading
+    dentry = parse_dentry_heading("  #### KTD1.D1. Indented entry", lineno=9)
+    assert dentry is not None
+    assert dentry.id == "KTD1.D1"
+    assert dentry.parent == "KTD1"
+    assert dentry.lineno == 9
+    assert parse_dentry_heading("    #### KTD1.D1. Code block") is None
 
 
 def test_parse_dentry_heading_rejections():
@@ -332,12 +394,56 @@ def test_classify_marker_slot_content_line():
     ) == KIND_LEGACY_SHAPED
 
 
+def test_classify_reserved_shape_ordered_list_marker():
+    # U3.D3: an ordered-list marker (1-9 digits then `.` or `)`) joins
+    # the reserved-shape strip — numbered legacy entries are
+    # legacy-shaped, not ordinary prose absorbed into the enclosing spec
+    assert classify_content_line(
+        "1. KTD-3: Retry policy"
+    ) == KIND_LEGACY_SHAPED
+    assert classify_content_line("2. KTD4: plain") == KIND_LEGACY_SHAPED
+    assert classify_content_line(
+        "3. KTD2 [literal]. Token format"
+    ) == KIND_LEGACY_SHAPED
+    assert classify_content_line(
+        "12) KTD5: multi-digit number"
+    ) == KIND_LEGACY_SHAPED
+
+
+def test_classify_reserved_shape_compound_markers():
+    # U3.D6: the marker strip reaches a fixpoint — list, ordered-list,
+    # and bold markers in any order and combination all reach the ID
+    # token, so compound legacy entries never absorb into the spec
+    assert classify_content_line(
+        "1. **KTD-3: Retry policy**"
+    ) == KIND_LEGACY_SHAPED
+    assert classify_content_line(
+        "2) **KTD2 [literal]. Token format.** tail"
+    ) == KIND_LEGACY_SHAPED
+    assert classify_content_line(
+        "**1. KTD-3: entry**"
+    ) == KIND_LEGACY_SHAPED
+    assert classify_content_line(
+        "- **1. KTD5: nested**"
+    ) == KIND_LEGACY_SHAPED
+    assert classify_content_line(
+        "- 1. KTD5: doubly nested"
+    ) == KIND_LEGACY_SHAPED
+    # Prose keeps its emphasis and numbering
+    assert classify_content_line("1. **Important:** note") is None
+    assert classify_content_line("**Bold intro** text") is None
+
+
 def test_classify_dentry_references_not_reserved():
     # The separator is followed by more ID text, not whitespace
     assert classify_content_line("KTD2.D1 supersedes the earlier ruling.") is None
     assert classify_content_line("- KTD2.D2 continues the chain") is None
     assert classify_content_line("Prose mentioning KTD3.D2 mid-sentence.") is None
     assert classify_content_line("KTD-3.D1 supersedes the earlier ruling.") is None
+    # U3.D3: the ordered-marker strip does not reserve D-entry references
+    assert classify_content_line(
+        "1. KTD2.D1 supersedes the earlier ruling."
+    ) is None
 
 
 def test_classify_clean_prose():
@@ -345,6 +451,9 @@ def test_classify_clean_prose():
     assert classify_content_line("Rationale: the offset breaks under load.") is None
     assert classify_content_line("- alpha option") is None
     assert classify_content_line("- KTD2 supersedes nothing here") is None
+    # Numbered prose lists are not the reserved shape either (U3.D3)
+    assert classify_content_line("1. alpha option") is None
+    assert classify_content_line("2) beta option") is None
 
 
 # ------------------------------------------------------------ parse_document
@@ -415,6 +524,45 @@ def test_parse_document_warning_kinds_and_positions():
         (KIND_UNRECOGNIZED, 9),
         (KIND_MALFORMED_HEADING, 11),
     ]
+
+
+def test_parse_document_duplicate_ktd_section_warns_once():
+    # U3.D5: a second non-fenced Key Technical Decisions H2 still
+    # terminates the first section, but it is reported once at its own
+    # line — every KTD after the duplicate drops from extraction and
+    # count, and silence would be the silent-zero mode
+    content = (
+        "## Key Technical Decisions\n\n"
+        "### KTD1. First\n\n"
+        "Spec one.\n\n"
+        "## Key Technical Decisions\n\n"
+        "### KTD2. Second\n\n"
+        "Spec two.\n"
+    )
+    parse = parse_document(content)
+    assert [k.id for k in parse.ktds] == ["KTD1"]
+    assert [(w.kind, w.lineno) for w in parse.warnings] == [
+        (KIND_DUPLICATE_SECTION, 7)
+    ]
+    # The duplicate still terminates the first section (existing behavior)
+    assert parse.section is not None
+    assert parse.section.end_lineno == 7
+
+
+def test_parse_document_fenced_duplicate_section_is_content():
+    # U3.D5: the duplicate check is non-fenced only — a fenced Key
+    # Technical Decisions heading inside the section is spec content
+    # (Requirements.D13/D15), never a duplicate warning
+    content = (
+        "## Key Technical Decisions\n\n"
+        "### KTD1. First\n\n"
+        "```markdown\n"
+        "## Key Technical Decisions\n"
+        "```\n"
+    )
+    parse = parse_document(content)
+    assert [k.id for k in parse.ktds] == ["KTD1"]
+    assert parse.warnings == []
 
 
 def test_parse_document_dangling_parent_reported_not_dropped():

@@ -40,17 +40,22 @@ KIND_LEGACY_SHAPED = "legacy-shaped"
 KIND_UNRECOGNIZED = "unrecognized-content"
 KIND_MALFORMED_HEADING = "malformed-heading"
 KIND_DANGLING_PARENT = "dangling-parent"
+# A second non-fenced Key Technical Decisions H2 (U3.D5): the duplicate
+# still terminates the first section, but it is reported, never silent.
+KIND_DUPLICATE_SECTION = "duplicate-ktd-section"
 
-# Any ATX heading: 1-6 hashes, then whitespace or end of line.
-HEADING_PATTERN = re.compile(r"^(#{1,6})(?:\s+(.*))?$")
+# Any ATX heading: up to three leading spaces (CommonMark; four or
+# more is an indented code block, never a heading — U3.D4), then 1-6
+# hashes, then whitespace or end of line.
+HEADING_PATTERN = re.compile(r"^ {0,3}(#{1,6})(?:\s+(.*))?$")
 
 # The Key Technical Decisions section heading: exactly H2.
-KTD_SECTION_HEADING_PATTERN = re.compile(r"^##\s+Key Technical Decisions\s*$")
+KTD_SECTION_HEADING_PATTERN = re.compile(r"^ {0,3}##\s+Key Technical Decisions\s*$")
 
 # A conforming KTD H3 heading: `### KTDn. Title`. The ID-separating
 # period is required, followed by whitespace, then a non-empty title
 # (which may end in a period when its own punctuation calls for it).
-KTD_HEADING_PATTERN = re.compile(r"^###\s+KTD(\d+)\.\s+(\S.*)$")
+KTD_HEADING_PATTERN = re.compile(r"^ {0,3}###\s+KTD(\d+)\.\s+(\S.*)$")
 
 # A heading that looks like a KTD H3 attempt (`### KTD...`) but fails
 # the grammar above: missing title, non-`KTD<n>` ID (e.g. the retired
@@ -58,11 +63,11 @@ KTD_HEADING_PATTERN = re.compile(r"^###\s+KTD(\d+)\.\s+(\S.*)$")
 # here — the marker makes them unrecognized content, not malformed
 # attempts (the marker scheme is removed entirely; markers are inert
 # text until a conversion pass rewrites them).
-KTD_HEADING_ATTEMPT_PATTERN = re.compile(r"^###\s+KTD")
+KTD_HEADING_ATTEMPT_PATTERN = re.compile(r"^ {0,3}###\s+KTD")
 
 # A marker-bearing KTD heading attempt: a `[` marker slot between the ID
 # and the title (pre-removal authoring).
-MARKER_BEARING_HEADING_PATTERN = re.compile(r"^###\s+KTD\d*\s*\[")
+MARKER_BEARING_HEADING_PATTERN = re.compile(r"^ {0,3}###\s+KTD\d*\s*\[")
 
 # A D-entry H4 heading: `#### <prefix>.D<m>. Title`, tolerating any
 # word-shaped prefix (KTD1, Requirements, Global, U3, Units, ...).
@@ -70,7 +75,7 @@ MARKER_BEARING_HEADING_PATTERN = re.compile(r"^###\s+KTD\d*\s*\[")
 # (`#### ~~KTD2.D1.~~ Old ruling`); the strike may wrap either side of
 # the ID-and-period.
 DENTRY_HEADING_PATTERN = re.compile(
-    r"^####\s+(~~)?([A-Za-z0-9][A-Za-z0-9_-]*)\.D(\d+)\.(~~)?\s+(\S.*)$"
+    r"^ {0,3}####\s+(~~)?([A-Za-z0-9][A-Za-z0-9_-]*)\.D(\d+)\.(~~)?\s+(\S.*)$"
 )
 
 # The `**Status:**` first line of a D-entry body, and the superseded
@@ -80,21 +85,26 @@ SUPERSEDED_STATUS_PATTERN = re.compile(
     r"^superseded\s+by\s+([A-Za-z0-9][A-Za-z0-9_.-]*)"
 )
 
-# The reserved legacy-entry shape, applied after an optional list marker
-# (`- `/`* `) and an optional bold marker (`**`): the first content
-# token is `KTD<n>` immediately followed by a separator (`.`, `:`, `—`)
-# and then whitespace, a closing bold marker, or end of line. The
-# retired hyphenated ID (`KTD-<n>`) is the same reserved shape (U3.D2):
-# both are non-heading-form KTD content under R9/R11, never ordinary
-# prose. A `KTD<n>.D<m>` (or `KTD-<n>.D<m>`) reference is NOT this
-# shape — the separator is followed by more ID text, not whitespace.
+# The reserved legacy-entry shape, applied after stripping leading
+# markers to a fixpoint — any combination of list (`- `/`* `), bold
+# (`**`), and ordered-list markers (1-9 digits then `.` or `)` — U3.D3,
+# any order, U3.D6): the first
+# content token is `KTD<n>` immediately followed by a separator (`.`,
+# `:`, `—`) and then whitespace, a closing bold marker, or end of line.
+# The retired hyphenated ID (`KTD-<n>`) is the same reserved shape
+# (U3.D2): both are non-heading-form KTD content under R9/R11, never
+# ordinary prose. A `KTD<n>.D<m>` (or `KTD-<n>.D<m>`) reference is NOT
+# this shape — the separator is followed by more ID text, not
+# whitespace.
 _LIST_MARKER_PREFIX = re.compile(r"^[-*]\s+")
 _BOLD_MARKER_PREFIX = re.compile(r"^\*\*")
+_ORDERED_LIST_MARKER_PREFIX = re.compile(r"^\d{1,9}[.)]\s+")
 RESERVED_SHAPE_PATTERN = re.compile(r"^KTD-?\d+[.:—](?=\s|\*\*|$)")
 
 # A marker-slot content line (pre-removal authoring): after the same
-# list/bold strip, `KTD<n>` followed by whitespace and a `[` marker —
-# the content-line sibling of MARKER_BEARING_HEADING_PATTERN (U3.D2).
+# list/bold/ordered strip (U3.D2, U3.D3), `KTD<n>` followed by
+# whitespace and a `[` marker — the content-line sibling of
+# MARKER_BEARING_HEADING_PATTERN (U3.D2).
 MARKER_SLOT_CONTENT_PATTERN = re.compile(r"^KTD-?\d*\s*\[")
 
 # A KTD-prefixed D-entry parent (`KTD<n>`); only such parents can dangle.
@@ -290,16 +300,28 @@ def classify_content_line(text: str) -> str | None:
     """Classify a non-heading, non-fenced line inside the KTD section.
 
     Returns KIND_LEGACY_SHAPED when the line's first content token —
-    after an optional list marker (`-`/`*`) or bold marker (`**`) — is
-    `KTD<n>` (or the retired hyphenated `KTD-<n>`) immediately followed
-    by a separator (`.`, `:`, `—`) and then whitespace, a closing bold
+    after stripping leading markers to a fixpoint: any combination of
+    list markers (`-`/`*`), bold markers (`**`), and ordered-list
+    markers (`1.`/`2)`, U3.D3) in any order (U3.D6) — is `KTD<n>` (or
+    the retired hyphenated `KTD-<n>`) immediately followed by a
+    separator (`.`, `:`, `—`) and then whitespace, a closing bold
     marker, or end of line, or by whitespace and a `[` marker slot
     (pre-removal authoring, U3.D2). A `KTD<n>.D<m>` reference is not
     the reserved shape. Returns None for ordinary intro/spec prose.
     """
     rest = text.lstrip()
-    rest = _LIST_MARKER_PREFIX.sub("", rest, count=1)
-    rest = _BOLD_MARKER_PREFIX.sub("", rest, count=1)
+    # One marker of each kind per round, repeated to a fixpoint, so
+    # compounds in any order (`1. **KTD-3: …**`, `**1. KTD-3: …**`,
+    # `- **1. KTD5:** …`) all reach the ID token (U3.D6). Each
+    # continuing round removes at least one character, so the loop
+    # terminates.
+    while True:
+        stripped = _LIST_MARKER_PREFIX.sub("", rest, count=1)
+        stripped = _ORDERED_LIST_MARKER_PREFIX.sub("", stripped, count=1)
+        stripped = _BOLD_MARKER_PREFIX.sub("", stripped, count=1)
+        if stripped == rest:
+            break
+        rest = stripped
     if (RESERVED_SHAPE_PATTERN.match(rest)
             or MARKER_SLOT_CONTENT_PATTERN.match(rest)):
         return KIND_LEGACY_SHAPED
@@ -432,6 +454,17 @@ def parse_document(content: str) -> DocumentParse:
             # any legacy exclusion block in progress.
             finish_current()
             excluding_legacy = False
+
+            # A second non-fenced Key Technical Decisions H2 (U3.D5):
+            # it still terminates the first section, but it is reported
+            # — every KTD after a duplicate heading drops from
+            # extraction and count, and an unreported duplicate is the
+            # silent-zero mode the grammar exists to kill. Fenced
+            # headings never reach this branch.
+            if (KTD_SECTION_HEADING_PATTERN.match(text)
+                    and span is not None
+                    and lineno != span.heading_lineno):
+                warn(KIND_DUPLICATE_SECTION, lineno, text)
 
             if level == 3:
                 ktd = parse_ktd_heading(text)

@@ -180,6 +180,22 @@ The #135 decisions (2026-12-07) changed the KTD authoring contract: the morning 
 
 **Source:** user, 2026-12-08 PR #249 review — approved disposition of CodeRabbit's finding (thread PRRT_kwDOTCEv1c7BZbvd)
 
+#### Requirements.D17. Dangling-parent failure outranks the no-section clean exit
+
+**Decision:** R11's no-section clean-exit clause holds only when no other violation exists; the dangling-parent check is document-wide and independent of section presence, so a sectionless document carrying a `KTD<n>`-prefixed D-entry H4 with no matching KTD H3 anywhere fails validation with `dangling-dentry-parent` (structural). Refines R11's clean-exit clause; its remaining text stands.
+
+**Why:** R11 stated both "no section validates clean" and "dangling D-entry parent fails validation" with no precedence — a sectionless document with a KTD-prefixed D-entry satisfies both antecedents, leaving the validator's verdict undefined on exactly the shape the document-wide D-entry scan (Requirements.D10) makes reachable.
+
+**Source:** user, 2026-12-09 PR #249 review round 5 — approved disposition of CodeRabbit's finding (thread PRRT_kwDOTCEv1c7Bbi2a)
+
+#### Requirements.D18. Guarded invocation tries path resolution before the manual fallback
+
+**Decision:** R12's "guarded `${CLAUDE_PLUGIN_ROOT}` invocation" means a resolution chain, not a two-way switch: when the variable arrives unresolvable, the site first resolves the script from the loaded skill directory (`<skill-dir>/../../scripts/`) or from a taegosts-skills checkout (the tiers in `docs/solutions/tooling-decisions/claude-code-plugin-script-path-resolution.md`), and only when still unresolvable falls back to the visible-error-plus-manual-advisory path. Applies at every validation wiring site.
+
+**Why:** The guards as written jumped from "variable unset" straight to the manual advisory, skipping the documented fallback tiers — on every non-Claude-Code platform the gate degraded to an advisory even though the script was resolvable one directory hop away.
+
+**Source:** user, 2026-12-09 PR #249 review round 5 — approved disposition of CodeRabbit's finding (thread PRRT_kwDOTCEv1c7Bfyyq)
+
 ---
 
 ## Key Technical Decisions
@@ -444,6 +460,22 @@ The grammar flows one way — contract text to shared module to both tools — a
 
 **Source:** user, 2026-12-07 approved review agent Feasibility's proposal (finding 11) in the round-2 walk-through
 
+#### U2.D5. build-pr-body.sh fence tracking matches CommonMark
+
+**Decision:** The KTD-collection fence tracker records the opening fence's character and length; a closing fence must use the same character, be at least as long, and carry only whitespace after it. A 4-backtick fence containing a ``` line no longer closes early, and tilde fences containing backtick runs no longer toggle the tracker.
+
+**Why:** The tracker toggled on any 3+ backtick run, so a longer fence closed at its first inner ``` and a tilde-fenced block containing backticks flipped the tracker — in both states KTD collection read fenced content as structure or skipped real entries.
+
+**Source:** user, 2026-12-09 PR #249 review round 5 — approved disposition of CodeRabbit's finding (thread PRRT_kwDOTCEv1c7BfyyV)
+
+#### U2.D6. build-pr-body.sh heading anchors accept 0-3 leading spaces
+
+**Decision:** The KTD-collection loop's section-heading match, section terminator, entry-collector regex, and title strip accept 0-3 leading spaces — mirroring U3.D4's grammar widening so an indented-heading plan yields the same KTD list in the PR body as in extraction.
+
+**Why:** U3.D4 legalized indented headings in the shared grammar while the shell anchors stayed at column 0 — a CommonMark-valid plan with `  ### KTD2. Title` extracted cleanly yet rendered "No key technical decisions listed", and a `   ## Next` terminator failed to end collection.
+
+**Source:** plan, 2026-12-09 PR #249 verification round 1 — correctness/standards finding (cross-tool divergence opened by U3.D4)
+
 ### U3. Shared grammar module and extractor rewrite
 
 **Goal:** `scripts/lib/ktd_contract.py` implements the heading grammar once; `extract-ktds.py` is rewritten onto it, gaining `dentries`, `warnings`, and the empty-section warning while preserving the CLI/exit/error contract — no marker parsing, no `type` field, no unmarked default (#135 evening ruling).
@@ -471,6 +503,38 @@ The grammar flows one way — contract text to shared module to both tools — a
 **Why:** D11's token list named `KTD<n>` only; hyphenated and marker-slot lines classified as ordinary prose and were silently absorbed into the enclosing spec — the silent-drop class this plan exists to kill, leaving R9's "each such span produces a warning" unmet for retired shapes the Problem Frame names.
 
 **Source:** plan, 2026-12-08 post-verification fix to U3 — ts-verify-implementation correctness findings (hyphenated legacy forms validated clean)
+
+#### U3.D3. Ordered-list marker joins the reserved-shape strip
+
+**Decision:** The reserved-shape strip (Requirements.D11) also removes an optional ordered-list marker (1-9 digits then `.` or `)`) before testing the first content token — `1. KTD-3: Retry policy` and `2) KTD2 [literal]. Token format` classify as `legacy-shaped`, warn, and never join a preceding heading's spec.
+
+**Why:** D11's marker strip named only unordered (`-`/`*`) and bold markers — a numbered legacy entry classified as ordinary prose and was silently absorbed into the enclosing spec, the exact silent-loss mode the contract exists to kill.
+
+**Source:** user, 2026-12-09 PR #249 review round 5 — approved disposition of CodeRabbit's finding (thread PRRT_kwDOTCEv1c7BfyyO)
+
+#### U3.D4. Heading patterns accept up to three leading spaces
+
+**Decision:** Every heading pattern in the grammar (ATX heading, KTD section H2, KTD H3, KTD-heading attempt, marker-bearing heading, D-entry H4) accepts 0-3 leading spaces per CommonMark; four or more leading spaces keep the line content (an indented code block) — never a heading, never section termination.
+
+**Why:** The patterns anchored at column 0, so a legally indented `   ## Next` failed to terminate the Key Technical Decisions section and a legally indented `  ### KTD5. Title` parsed as prose — spec tails and entries silently mis-bounded on CommonMark-valid input.
+
+**Source:** user, 2026-12-09 PR #249 review round 5 — approved disposition of CodeRabbit's finding (thread PRRT_kwDOTCEv1c7Bfyyc)
+
+#### U3.D5. A second Key Technical Decisions section is a structural violation
+
+**Decision:** A non-fenced `## Key Technical Decisions` heading after the first is a `duplicate-ktd-section` structural violation — it still terminates the first section, but the validator fails on it and the extractor warns; discovery never silently prefers the first section over an unreported duplicate.
+
+**Why:** find_ktd_section_span returns the first match and the rest of the document said nothing — a duplicated section (paste error, merged plan) silently dropped every KTD after the second heading from extraction and count with no warning, the silent-zero mode the rewrite exists to kill.
+
+**Source:** user, 2026-12-09 PR #249 review round 5 — approved disposition of CodeRabbit's finding (thread PRRT_kwDOTCEv1c7Bfyyi)
+
+#### U3.D6. Marker strip reaches a fixpoint — any marker order classifies
+
+**Decision:** The reserved-shape strip (Requirements.D11, U3.D3) removes leading markers to a fixpoint — any combination of list (`-`/`*`), ordered-list (`1.`/`2)`), and bold (`**`) markers in any order, one or more rounds — so compound forms (`1. **KTD-3: Retry policy**`, `**1. KTD-3: entry**`, `- **1. KTD5:** nested`) classify as `legacy-shaped`.
+
+**Why:** The single-pass chain applied each marker once in a fixed order, so ordered-then-bold compounds left the bold marker in front of the ID token and the line classified as prose — silently absorbed into the enclosing spec, the exact loss mode U3.D3 exists to kill.
+
+**Source:** plan, 2026-12-09 PR #249 verification round 1 — completeness/correctness finding (ordered-bold fixture absent; compound shape unclassified)
 
 ### U4. Validation script and ts-plan wiring
 

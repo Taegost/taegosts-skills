@@ -16,11 +16,22 @@ CLI-level (subprocess over tmp files, mirroring test_extract_ktds.py):
   line, and class: malformed-ktd-heading (convertible), non-h2-ktd-
   section (structural), stray-heading for plain H3 / non-D-entry H4 /
   H5 (structural, KTD9's closed structure), dangling-dentry-parent
-  (structural), non-heading-form-ktd for list-form, bold, and
-  marker-bearing entries (convertible)
+  (structural), duplicate-ktd-section for a second Key Technical
+  Decisions H2 (structural, U3.D5), non-heading-form-ktd for list-form,
+  bold, ordered (U3.D3), and marker-bearing entries (convertible)
+- Requirements.D17 precedence: the dangling-parent check is document-
+  wide and independent of section presence — a sectionless document
+  carrying a `KTD<n>`-prefixed D-entry fails with dangling-dentry-
+  parent (structural), so the no-section clean exit holds only when no
+  other violation exists; a sectionless document with only a plan-wide
+  D-entry stays clean with the note (Requirements.D5)
+- 0-3 leading spaces are CommonMark heading whitespace (U3.D4): an
+  indented KTD H3 validates clean and extracts; 4+ spaces stay content
 - fenced content is never structure: a fenced `## Example` heading and
   a fenced `- KTD5: example` line inside a conforming KTD's spec pass
-  (Requirements.D13/D15)
+  (Requirements.D13/D15); a fenced `## Key Technical Decisions` before
+  the real section is never discovered as the section heading (corpus:
+  fenced-section-heading-before-real)
 - a reserved-shape line after a valid KTD H3 fails as convertible
   (Requirements.D11); a line-initial `KTD<n>.D<m>` reference in a
   conforming paragraph passes (not reserved-shaped)
@@ -231,6 +242,41 @@ def test_dangling_dentry_parent_flagged_structural(tmp_path):
     assert "no KTD9 heading" in payload["violations"][0]["message"]
 
 
+def test_sectionless_document_with_ktd_dentry_fails_dangling(tmp_path):
+    # Requirements.D17: the dangling-parent check is document-wide and
+    # independent of section presence — a sectionless document carrying
+    # a KTD<n>-prefixed D-entry H4 with no matching KTD H3 fails, so the
+    # no-section clean exit holds only when no other violation exists
+    content = (
+        "# Plan\n\n"
+        "## Requirements\n\n"
+        "- R1. Thing\n\n"
+        "#### KTD1.D1. Orphan decision\n"
+        "**Decision:** No KTD1 heading exists.\n"
+    )
+    payload = _validate(tmp_path, "sectionless_dangling", content)
+    assert payload["_rc"] == 1
+    assert _rules(payload) == [("dangling-dentry-parent", 7, "structural")]
+
+
+def test_sectionless_document_with_plan_wide_dentry_validates_clean(tmp_path):
+    # Requirements.D17's negative case: a plan-wide D-entry prefix never
+    # dangles (Requirements.D5), so a sectionless document with only a
+    # plan-wide D-entry keeps the clean no-section note
+    content = (
+        "# Plan\n\n"
+        "## Requirements\n\n"
+        "- R1. Thing\n\n"
+        "#### Global.D1. Ruling\n"
+        "**Decision:** Words.\n"
+    )
+    payload = _validate(tmp_path, "sectionless_planwide", content)
+    assert payload["_rc"] == 0
+    assert payload["violations"] == []
+    assert payload["count"] == 0
+    assert payload["note"] == "No Key Technical Decisions section found"
+
+
 def test_plan_wide_prefixes_never_dangle(tmp_path):
     # Requirements.D5: only KTD<n>-prefixed parents can dangle —
     # Global, Requirements, and Units prefixes record as-is
@@ -271,6 +317,63 @@ def test_non_heading_form_ktd_content_flagged_convertible(tmp_path):
         ("non-heading-form-ktd", 5, "convertible"),
         ("non-heading-form-ktd", 7, "convertible"),
     ]
+
+
+def test_ordered_list_legacy_entry_flagged_convertible(tmp_path):
+    # U3.D3: an ordered-list marker joins the reserved-shape strip — a
+    # numbered legacy entry is convertible non-heading-form KTD content,
+    # never prose absorbed into the enclosing spec
+    content = _section("1. KTD-3: Retry policy\n")
+    payload = _validate(tmp_path, "ordered_legacy", content)
+    assert payload["_rc"] == 1
+    assert _rules(payload) == [("non-heading-form-ktd", 3, "convertible")]
+
+
+def test_ordered_bold_legacy_entry_flagged_convertible(tmp_path):
+    # U3.D6: compound markers (ordered then bold) still reach the ID
+    # token — convertible non-heading-form KTD content, never prose
+    # absorbed into the enclosing spec
+    content = _section("1. **KTD-3: Retry policy**\n")
+    payload = _validate(tmp_path, "ordered_bold", content)
+    assert payload["_rc"] == 1
+    assert _rules(payload) == [("non-heading-form-ktd", 3, "convertible")]
+
+
+def test_indented_ktd_heading_validates_clean_and_extracts(tmp_path):
+    # U3.D4: a 2-space-indented KTD H3 is a CommonMark heading — the
+    # validator is clean and the extractor pulls the entry; four leading
+    # spaces stay an indented code block (content, not structure)
+    content = _section(
+        "  ### KTD5. Title\n\n"
+        "Spec under the indented heading.\n\n"
+        "    ### KTD6. Not a heading\n"
+    )
+    payload = _validate(tmp_path, "indented_ktd", content)
+    assert payload["_rc"] == 0
+    assert payload["violations"] == []
+
+    doc = tmp_path / "indented_ktd.md"
+    epayload = json.loads(run_extractor(str(doc))[0])
+    assert [k["id"] for k in epayload["ktds"]] == ["KTD5"]
+    assert epayload["warnings"] == []
+    assert "    ### KTD6. Not a heading" in epayload["ktds"][0]["spec"]
+
+
+def test_duplicate_ktd_section_flagged_structural(tmp_path):
+    # U3.D5: a second Key Technical Decisions H2 silently terminates the
+    # first section — KTDs after it drop from extraction, so the
+    # duplicate is a structural violation at its own line
+    content = (
+        "## Key Technical Decisions\n\n"
+        "### KTD1. Entry\n\n"
+        "Spec.\n\n"
+        "## Key Technical Decisions\n\n"
+        "### KTD2. After the duplicate\n\n"
+        "Body.\n"
+    )
+    payload = _validate(tmp_path, "duplicate_section", content)
+    assert payload["_rc"] == 1
+    assert _rules(payload) == [("duplicate-ktd-section", 7, "structural")]
 
 
 def test_reserved_shape_line_after_valid_ktd_flagged_convertible(tmp_path):
@@ -434,7 +537,7 @@ def test_real_plan_document_validates_clean():
 # (asymmetry (a)), not a contract judgment.
 _CONTRACT_KINDS = {
     "legacy-shaped", "unrecognized-content", "malformed-heading",
-    "dangling-parent",
+    "dangling-parent", "duplicate-ktd-section",
 }
 
 # (name, expected validator exit code, document content). Every fixture
@@ -457,6 +560,12 @@ _CORPUS = [
     ("legacy-bold-entry", 1, _section("**KTD2: bold form.** Rationale tail.\n")),
     ("hyphenated-legacy-list", 1, _section("- KTD-3: hyphenated list entry\n")),
     ("hyphenated-legacy-bold", 1, _section("**KTD-3:** hyphenated bold entry\n")),
+    ("ordered-list-legacy", 1, _section("1. KTD-3: Retry policy\n")),
+    ("ordered-bold-legacy", 1, _section("1. **KTD-3: Retry policy**\n")),
+    ("indented-ktd-heading", 0, _section(
+        "  ### KTD5. Title\n\n"
+        "Spec under the indented heading.\n"
+    )),
     ("marker-bearing-bold-content", 1, _section(
         "**KTD2 [literal]. Token format.** Tail.\n"
     )),
@@ -485,6 +594,14 @@ _CORPUS = [
     )),
     ("non-h2-h1-section", 1, "# Key Technical Decisions\n\n### KTD1. Entry\n\nSpec.\n"),
     ("non-h2-h3-section", 1, "### Key Technical Decisions\n\nIntro.\n"),
+    ("duplicate-ktd-section", 1, (
+        "## Key Technical Decisions\n\n"
+        "### KTD1. Entry\n\n"
+        "Spec.\n\n"
+        "## Key Technical Decisions\n\n"
+        "### KTD2. After\n\n"
+        "Body.\n"
+    )),
     ("combined-convertible-and-structural", 1, (
         "# Plan\n\n"
         "## Key Technical Decisions\n\n"
@@ -500,6 +617,17 @@ _CORPUS = [
         "## Example\n"
         "- KTD5: example\n"
         "```\n"
+    )),
+    ("fenced-section-heading-before-real", 0, (
+        "# Plan\n\n"
+        "```markdown\n"
+        "## Key Technical Decisions\n"
+        "```\n\n"
+        "## Key Technical Decisions\n\n"
+        "### KTD1. Alpha approach\n\n"
+        "Spec prose.\n\n"
+        "#### KTD1.D1. Some decision\n"
+        "**Decision:** Words.\n"
     )),
     ("reserved-after-valid-ktd", 1, _section(
         "### KTD3. Real entry\n\n"

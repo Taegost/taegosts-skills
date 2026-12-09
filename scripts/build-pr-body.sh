@@ -144,38 +144,65 @@ done <<< "$plan_content"
 # entry contract owned by skills/ts-plan/references/plan-sections.md;
 # D-entry H4 headings and non-heading content are not KTDs. Fenced code
 # blocks are content, never structure -- heading lines inside them are
-# neither section boundaries nor KTD entries.
+# neither section boundaries nor KTD entries. Fence tracking mirrors
+# ktd_contract.py (_opening_fence/_closing_fence, U2.D5): an opener is
+# 0-3 leading spaces then a run of 3+ backticks or tildes (a backtick
+# opener's info string may not contain backticks); a line closes the
+# open fence only when it uses the same character, is at least as long,
+# and carries nothing but whitespace after the run. Opener-shaped runs
+# of the other character inside a fence are content, never re-openers.
+# Heading anchors accept 0-3 leading spaces, mirroring U3.D4's grammar
+# widening (U2.D6): section discovery, termination, and entry collection
+# all see the same headings the shared grammar does.
 decisions=""
 in_decisions=false
 in_fence=false
-fence_re='^[[:space:]]*```'
+fence_char=""
+fence_len=0
+fence_open_re='^ {0,3}(`{3,}|~{3,})'
+fence_close_re=''
+ktd_section_re='^ {0,3}##[[:space:]]+Key Technical Decisions[[:space:]]*$'
 while IFS= read -r line; do
-  # Toggle fenced-code-block state; fenced lines are never structure
-  if [[ "$line" =~ $fence_re ]]; then
-    if [[ "$in_fence" == true ]]; then
+  # Inside a fence: only a matching closer ends it; everything else
+  # (including opener-shaped runs) is content, never structure
+  if [[ "$in_fence" == true ]]; then
+    if [[ "$line" =~ $fence_close_re ]]; then
       in_fence=false
-    else
-      in_fence=true
     fi
     continue
   fi
-  if [[ "$in_fence" == true ]]; then
-    continue
+  if [[ "$line" =~ $fence_open_re ]]; then
+    fence_run="${BASH_REMATCH[1]}"
+    fence_rest="${line:${#BASH_REMATCH[0]}}"
+    # A backtick fence's info string may not contain backticks; such a
+    # line is ordinary content, not a fence opener
+    if [[ "${fence_run:0:1}" != '`' || "$fence_rest" != *'`'* ]]; then
+      in_fence=true
+      fence_char="${fence_run:0:1}"
+      fence_len="${#fence_run}"
+      # Closer: same character, at least as long, whitespace-only after
+      fence_close_re="^ {0,3}${fence_char}{${fence_len},}[[:space:]]*\$"
+    fi
+    if [[ "$in_fence" == true ]]; then
+      continue
+    fi
+    # Not an opener: fall through and treat as ordinary content
   fi
-  # Start collecting after ## Key Technical Decisions
-  if [[ "$line" == "## Key Technical Decisions" ]]; then
+  # Start collecting after ## Key Technical Decisions (0-3 leading
+  # spaces allowed, U2.D6)
+  if [[ "$line" =~ $ktd_section_re ]]; then
     in_decisions=true
     continue
   fi
-  # Stop at next major heading
-  if [[ "$in_decisions" == true ]] && [[ "$line" =~ ^##[[:space:]] ]] && [[ "$line" != "## Key Technical Decisions" ]]; then
+  # Stop at next major heading (0-3 leading spaces allowed, U2.D6)
+  if [[ "$in_decisions" == true ]] && [[ "$line" =~ ^\ {0,3}##[[:space:]] ]] && ! [[ "$line" =~ $ktd_section_re ]]; then
     break
   fi
   # Collect KTD entries: H3 headings `### KTDn. Title` (use grep -E for portability)
-  if [[ "$in_decisions" == true ]] && [[ "$line" =~ ^###[[:space:]]+KTD[0-9]+\.[[:space:]]+ ]]; then
+  if [[ "$in_decisions" == true ]] && [[ "$line" =~ ^\ {0,3}###[[:space:]]+KTD[0-9]+\.[[:space:]]+ ]]; then
     ktd_id=$(echo "$line" | grep -oE 'KTD[0-9]+' | head -1)
     # shellcheck disable=SC2001 # quantified regex (needs extglob to express as ${var//pattern/}); sed keeps this POSIX-portable
-    ktd_title=$(echo "$line" | sed 's/^###[[:space:]]*KTD[0-9]*\.[[:space:]]*//')
+    ktd_title=$(echo "$line" | sed 's/^ \{0,3\}###[[:space:]]*KTD[0-9]*\.[[:space:]]*//')
     if [[ -n "$ktd_id" ]]; then
       decisions+="- **$ktd_id**: $ktd_title"$'\n'
     fi

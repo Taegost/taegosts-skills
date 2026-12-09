@@ -219,6 +219,118 @@ else
   die "KTD multi-digit IDs (rc=$rc, output=$output)"
 fi
 
+# Four-backtick fence (U2.D5): an inner ``` line must not close the
+# outer fence early -- the whole fence body is skipped and real KTDs
+# outside the fence still collect
+cat > "$tmpdir/ktd-fence-four.md" <<'PLANEOF'
+# Four Backtick Plan
+
+## Summary
+
+Four-backtick fence handling test.
+
+## Key Technical Decisions
+
+### KTD1. First real decision
+
+Real body before the outer fence.
+
+````markdown
+Nested triple-backtick example:
+
+```
+### KTD99. Inside fence
+````
+
+### KTD2. Second real decision
+
+Real body after the outer fence.
+PLANEOF
+
+output=$("$SCRIPT" --plan-path "$tmpdir/ktd-fence-four.md" --pr-number 104 2>&1) && rc=0 || rc=$?
+if [[ $rc -eq 0 ]] \
+  && echo "$output" | grep -qF -- "- **KTD1**: First real decision" \
+  && echo "$output" | grep -qF -- "- **KTD2**: Second real decision" \
+  && ! echo "$output" | grep -q "KTD99"; then
+  ok "four-backtick fence survives an inner triple-backtick line"
+else
+  die "four-backtick fence handling (rc=$rc, output=$output)"
+fi
+
+# Tilde fence (U2.D5): backtick runs inside a tilde-fenced block must
+# not toggle the tracker -- the tilde fence body is skipped entirely
+cat > "$tmpdir/ktd-fence-tilde.md" <<'PLANEOF'
+# Tilde Fence Plan
+
+## Summary
+
+Tilde fence handling test.
+
+## Key Technical Decisions
+
+### KTD1. First real decision
+
+Real body before the tilde fence.
+
+~~~text
+```markdown
+sample fenced code
+```
+
+### KTD98. In tilde fence
+
+More tilde-fenced prose.
+~~~
+
+### KTD2. Second real decision
+
+Real body after the tilde fence.
+PLANEOF
+
+output=$("$SCRIPT" --plan-path "$tmpdir/ktd-fence-tilde.md" --pr-number 105 2>&1) && rc=0 || rc=$?
+if [[ $rc -eq 0 ]] \
+  && echo "$output" | grep -qF -- "- **KTD1**: First real decision" \
+  && echo "$output" | grep -qF -- "- **KTD2**: Second real decision" \
+  && ! echo "$output" | grep -q "KTD98"; then
+  ok "tilde fence is not toggled by inner backtick runs"
+else
+  die "tilde fence handling (rc=$rc, output=$output)"
+fi
+
+# Regression guard (U2.D5): a plain ``` fence around a fake KTD heading
+# is still skipped
+cat > "$tmpdir/ktd-fence-plain.md" <<'PLANEOF'
+# Plain Fence Plan
+
+## Summary
+
+Plain fence regression test.
+
+## Key Technical Decisions
+
+### KTD1. First real decision
+
+Real body before the fence.
+
+```markdown
+### KTD97. Also fenced
+```
+
+### KTD2. Second real decision
+
+Real body after the fence.
+PLANEOF
+
+output=$("$SCRIPT" --plan-path "$tmpdir/ktd-fence-plain.md" --pr-number 106 2>&1) && rc=0 || rc=$?
+if [[ $rc -eq 0 ]] \
+  && echo "$output" | grep -qF -- "- **KTD1**: First real decision" \
+  && echo "$output" | grep -qF -- "- **KTD2**: Second real decision" \
+  && ! echo "$output" | grep -q "KTD97"; then
+  ok "plain triple-backtick fence still skipped"
+else
+  die "plain fence regression (rc=$rc, output=$output)"
+fi
+
 # Plan with heading-only title works
 cat > "$tmpdir/minimal.md" <<'PLANEOF'
 # Simple Plan
@@ -246,6 +358,66 @@ if [[ $rc -eq 0 ]] && echo "$output" | grep -q "Untitled Plan"; then
   ok "empty plan produces minimal output"
 else
   die "empty plan (rc=$rc, output=$output)"
+fi
+
+# Indented headings (0-3 leading spaces, U2.D6): entries collect and an
+# indented H2 terminates the section, mirroring the shared grammar (U3.D4)
+cat > "$tmpdir/indented.md" <<'PLANEOF'
+---
+title: "Indented Probe"
+---
+
+# Indented Probe
+
+## Summary
+
+Probe.
+
+## Key Technical Decisions
+
+### KTD1. First
+
+Body.
+
+  ### KTD2. Indented heading
+
+Body two.
+
+   ## Next Section
+
+### KTD3. After terminator
+PLANEOF
+
+output=$("$SCRIPT" --plan-path "$tmpdir/indented.md" --pr-number 321 2>&1) && rc=0 || rc=$?
+if [[ $rc -eq 0 ]] && echo "$output" | grep -q "KTD2.*Indented heading" && ! echo "$output" | grep -q "KTD3"; then
+  ok "indented KTD headings collect; indented H2 terminates"
+else
+  die "indented headings (rc=$rc, output=$output)"
+fi
+
+# Multi-space section heading (U2.D6 alignment with the grammar's \s+):
+# `##  Key Technical Decisions` still starts collection
+cat > "$tmpdir/doublespace.md" <<'PLANEOF'
+---
+title: "Double Space Probe"
+---
+
+# Double Space Probe
+
+## Summary
+
+Probe.
+
+##  Key Technical Decisions
+
+### KTD1. Only entry
+PLANEOF
+
+output=$("$SCRIPT" --plan-path "$tmpdir/doublespace.md" --pr-number 322 2>&1) && rc=0 || rc=$?
+if [[ $rc -eq 0 ]] && echo "$output" | grep -q "KTD1.*Only entry"; then
+  ok "multi-space section heading collects"
+else
+  die "multi-space section heading (rc=$rc, output=$output)"
 fi
 
 echo ""

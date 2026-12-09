@@ -12,7 +12,9 @@ on stdout:
   "count":       the number of violations
   "note":        present only when the document has no Key Technical
                  Decisions section (mirrors extract-ktds.py's no-section
-                 note; such documents validate clean)
+                 note; such documents validate clean unless another
+                 violation exists — the dangling-parent check is
+                 document-wide, Requirements.D17)
 
 The KTD heading contract is owned by
 skills/ts-plan/references/plan-sections.md (see the "Key Technical
@@ -42,6 +44,9 @@ Violation rules and classes:
                            parent with no matching KTD H3 anywhere in
                            the document (plan-wide prefixes such as
                            Global.D1 never dangle)
+  duplicate-ktd-section    (structural)  - a second Key Technical
+                           Decisions H2 after the first (the duplicate
+                           still terminates the first section)
 
 One run reports everything it finds, both classes together. The
 convert-before-evaluating-structural sequencing lives in the calling
@@ -53,7 +58,9 @@ Usage:
     python3 scripts/validate-ktd-format.py <plan-file>
 
 Exit codes:
-    0 - Document conforms (including no-section and intro-only cases)
+    0 - Document conforms (including no-section and intro-only cases,
+        absent other violations — a sectionless document can still fail
+        on a dangling D-entry parent, Requirements.D17)
     1 - Violations found, or error (missing argument, file not found,
         unreadable file)
 """
@@ -70,6 +77,7 @@ if _LIB_DIR not in sys.path:
 
 from ktd_contract import (
     KIND_DANGLING_PARENT,
+    KIND_DUPLICATE_SECTION,
     KIND_LEGACY_SHAPED,
     KIND_MALFORMED_HEADING,
     KIND_UNRECOGNIZED,
@@ -88,6 +96,7 @@ RULE_UNRECOGNIZED_CONTENT = "unrecognized-content"
 RULE_NON_H2_KTD_SECTION = "non-h2-ktd-section"
 RULE_STRAY_HEADING = "stray-heading"
 RULE_DANGLING_DENTRY_PARENT = "dangling-dentry-parent"
+RULE_DUPLICATE_KTD_SECTION = "duplicate-ktd-section"
 
 SECTION_TITLE = "Key Technical Decisions"
 
@@ -150,6 +159,11 @@ def violations_from_parse(content: str, parse) -> list[dict]:
             add(RULE_DANGLING_DENTRY_PARENT, warning.lineno,
                 CLASS_STRUCTURAL,
                 f"Dangling D-entry parent: {warning.excerpt}")
+        elif warning.kind == KIND_DUPLICATE_SECTION:
+            add(RULE_DUPLICATE_KTD_SECTION, warning.lineno,
+                CLASS_STRUCTURAL,
+                f"Duplicate {SECTION_TITLE} H2: KTDs after this heading "
+                f"drop from extraction: {warning.excerpt}")
         elif warning.kind == KIND_UNRECOGNIZED:
             if MARKER_BEARING_HEADING_PATTERN.match(text):
                 # A marker-bearing KTD heading is a non-heading-form
