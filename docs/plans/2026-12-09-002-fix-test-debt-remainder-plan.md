@@ -9,7 +9,7 @@ status: completed
 
 ## Summary
 
-Plan C of epic #247: dedicated behavioral suites for the three scripts still untested corpus-wide — `scripts/context-gather.sh`, `scripts/locate-plan.py`, `scripts/run-shellcheck.sh` — plus a one-time re-enumeration of untested scripts across `scripts/` and `skills/*/scripts/`, with residual gaps spun off to a new issue. Tests-only PR closing #199 and #185.
+Plan C of epic #247: dedicated behavioral suites for the three remaining targets from #199 — `scripts/context-gather.sh`, `scripts/locate-plan.py`, `scripts/run-shellcheck.sh` — plus a one-time re-enumeration of untested scripts across `scripts/` and `skills/*/scripts/`, with the residual skill-local gaps spun off to a new issue (#256). Tests-only PR closing #199; #185 stays open until #256 lands.
 
 ---
 
@@ -193,6 +193,11 @@ The audit is performed manually — every script in `scripts/` and `skills/*/scr
 **Decision:** U4's PR-body spec includes the findings record (both findings, reproduction notes, issue links) alongside the audit table and close lines.
 **Why:** The Approach named only the audit table and `Closes` lines while the Deferred section already promised findings in the PR body; the executable unit now matches that intent and R5's record rule, keeping findings visible at merge review.
 **Source:** user, 2026-12-10 approved review agent coherence's proposal
+
+#### U4.D3. #185 close line removed at review
+**Decision:** The PR body carries only `Closes #199`; the `Closes #185` line is removed.
+**Why:** #185's acceptance criteria require a behavioral test or documented exemption for every command-surface script, and the audit found 7 residual untested skill-local scripts (spun off as #256) — closing #185 on merge would be premature. This supersedes R6's close-line pair and R4's "(Closes #185.)" gloss.
+**Source:** CodeRabbit review finding on PR #252, user-confirmed disposition, 2026-12-10
 
 ---
 

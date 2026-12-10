@@ -152,7 +152,7 @@ The shim logs every argument it receives to a file, and its stdout and exit code
 
 An assertion that pins a script's observed behavior where it diverges from the documented contract, citing the defect issue at the assertion site and stating the flip condition.
 
-Used when a tests-only change cannot fix the product code: the suite lands green on observed behavior, and CI — not anyone's memory — trips when the fix lands, forcing the assertion to flip to the documented contract in the same change that fixes the defect.
+Used when a tests-only change cannot fix the product code: the suite lands green on observed behavior, and CI — not anyone's memory — trips when a behavior-changing fix lands, forcing the assertion to flip to the documented contract in the same change that fixes the defect. A fix that only corrects documentation (the runtime behavior already matches the asserted payload) leaves CI green; the assertion comment's flip rides along manually in that fix.
 
 ## Self-anchoring script
 

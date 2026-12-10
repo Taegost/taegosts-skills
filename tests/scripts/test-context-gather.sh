@@ -136,15 +136,16 @@ assert d["has_open_pr"] is True, d["has_open_pr"]
 assert d["has_open_pr_error"] is False, d["has_open_pr_error"]
 '
 
-# Then: the shim recorded the PR-state query — the first four args are
-# `pr view --json state` (the full invocation is `gh pr view --json state
-# --jq .state`; the leading args are what the plan pins)
+# Then: the shim recorded the PR-state query — all six args, so a query
+# that drops `--jq .state` (returning JSON instead of the scalar the
+# script compares literally) fails this check (PR #252 review finding)
 readarray -t shim_args < "$GH_LOG"
-if [[ ${#shim_args[@]} -ge 4 && "${shim_args[0]}" == "pr" && "${shim_args[1]}" == "view" \
-        && "${shim_args[2]}" == "--json" && "${shim_args[3]}" == "state" ]]; then
-  ok "gh query recorded: pr view --json state"
+if [[ ${#shim_args[@]} -ge 6 && "${shim_args[0]}" == "pr" && "${shim_args[1]}" == "view" \
+        && "${shim_args[2]}" == "--json" && "${shim_args[3]}" == "state" \
+        && "${shim_args[4]}" == "--jq" && "${shim_args[5]}" == ".state" ]]; then
+  ok "gh query recorded: pr view --json state --jq .state"
 else
-  die "gh query recorded: pr view --json state (got: ${shim_args[*]-<none>})"
+  die "gh query recorded: pr view --json state --jq .state (got: ${shim_args[*]-<none>})"
 fi
 
 # --- Scenario 2: happy path — staged, modified, untracked -------------------

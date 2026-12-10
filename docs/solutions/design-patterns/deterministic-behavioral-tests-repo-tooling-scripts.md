@@ -56,7 +56,7 @@ Give every externally-invoked tool a shim: an executable stand-in placed first o
 
 **The load-bearing detail: the shim must emit the post-filter form the script consumes, not the tool's raw output.** `context-gather.sh` runs `gh pr view --json state --jq '.state'` — the jq filter is an argument to gh, so there is no separate jq binary to shim and the command's stdout is already the scalar — then compares the captured output literally: `[[ "$pr_state" == "OPEN" ]]` (`scripts/context-gather.sh:83-87`). A shim that dumps raw `{"state": ...}` JSON therefore fails *every* PR-state scenario (the literal comparison never sees `OPEN`), and the failure reads as a script bug rather than a fixture bug. The shim stands in for the already-filtered command: emit `OPEN`/`MERGED`, not the JSON document.
 
-The argv log then pins the invocation contract for free: `test-context-gather.sh` scenario 1 reads the log and asserts the query shape (`pr view --json state` as the leading args, `tests/scripts/test-context-gather.sh:142-148`), and `test-run-shellcheck.sh` scenario 2 asserts the exact flag contract (`-x`, `-P`, `SCRIPTDIR`, one absolute path per discovered script — 4 args x 3 scripts = 12 log lines, `tests/scripts/test-run-shellcheck.sh:150-165`).
+The argv log then pins the invocation contract for free: `test-context-gather.sh` scenario 1 reads the log and asserts the full six-argument query (`pr view --json state --jq .state`, `tests/scripts/test-context-gather.sh:139-150`), and `test-run-shellcheck.sh` scenario 2 asserts flag presence plus per-script invocation count — every token (`-x`, `-P`, `SCRIPTDIR`, each discovered path) appears in the log, and 4 args x 3 scripts = 12 lines proves one invocation per script. That is token membership plus a total count, not argument order: an invocation with swapped arguments would still pass, so strengthen to ordered per-invocation groups if order matters to the contract (`tests/scripts/test-run-shellcheck.sh:150-165`).
 
 ### 2. Self-anchoring scripts are tested via a placed copy
 
@@ -90,7 +90,7 @@ The child reaches its own availability check, prints `ERROR: shellcheck is not i
 
 ### 4. Characterize contract divergence; let CI flip the assertion
 
-Where a script's documented contract diverges from its actual behavior, a tests-only PR cannot fix the product (that needs its own reviewed change), but a suite asserting the *documented* contract can never go green. The landed stance: **assert the observed behavior, with a comment at the assertion citing the defect issue and stating the flip condition.** The suite lands green now; when the fix lands, CI fails at the characterization assertion and the fix PR flips it to the contract assertion in the same change.
+Where a script's documented contract diverges from its actual behavior, a tests-only PR cannot fix the product (that needs its own reviewed change), but a suite asserting the *documented* contract can never go green. The landed stance: **assert the observed behavior, with a comment at the assertion citing the defect issue and stating the flip condition.** The suite lands green now; when a behavior-changing fix lands, CI fails at the characterization assertion and the fix PR flips it to the contract assertion in the same change. One exception: a fix that only corrects documentation (like #255's docstring rewrite — the payload itself is the contract, so the fix changes no runtime behavior) leaves the assertions green; there the assertion comment's flip is a manual edit in the fix PR, not a CI tripwire.
 
 Landed instances:
 
@@ -105,7 +105,7 @@ Reference-grep over `tests/` is not a coverage audit. Fleet `--help` smoke suite
 
 1. **Enumerate all suite locations** — `tests/scripts/`, `tests/skills/`, and the `tests/` root. The diff-scoped detector keyed on `tests/scripts/` and was blind to suites living under `tests/skills/` (#254).
 2. **Classify every name hit** — dedicated behavioral suite vs smoke reference vs fixture-string mention. Only the first counts.
-3. **Quantify the residual** — 62 scripts audited, 7 residual gaps spun off (#256). Three of those gaps (the scripts above) were closed by the suites this learning documents.
+3. **Quantify the residual** — 62 scripts audited, 7 residual gaps spun off (#256). Those seven are separate from and untouched by the three suites this learning documents: the suites covered the three #199 targets, and the residual set is what remained after they landed — all seven skill-local.
 
 ### Shared suite scaffolding (repo conventions these suites follow)
 
@@ -127,7 +127,7 @@ Reference-grep over `tests/` is not a coverage audit. Fleet `--help` smoke suite
 
 **The bare-PATH 127 is misattributed on first sight.** It looks like the fixture is incomplete; the real cause is the parent shell's own lookup of `bash` under the prefix assignment. Pre-resolving the interpreter is a one-line fix, and recording it in a suite comment (`tests/scripts/test-run-shellcheck.sh:30-33`) saves the next author the same empirical detour.
 
-**Characterization keeps tests-only PRs landable without cementing defects.** Asserting the documented contract cannot go green (#253's branch is unreachable — the suite would block its own landing), and skipping the scenario leaves the divergence invisible. Pinning observed behavior with a named issue and flip condition makes CI — not anyone's memory — the tripwire that forces the assertion to be revisited when the fix lands.
+**Characterization keeps tests-only PRs landable without cementing defects.** Asserting the documented contract cannot go green (#253's branch is unreachable — the suite would block its own landing), and skipping the scenario leaves the divergence invisible. Pinning observed behavior with a named issue and flip condition makes CI — not anyone's memory — the tripwire that forces the assertion to be revisited when a behavior-changing fix lands. For documentation-only fixes (like #255's docstring correction, where the runtime payload is already the de-facto contract), CI stays green and the assertion comment flip rides along manually in the fix PR.
 
 **Location-complete, hit-classified audits produce a countable debt number.** Grep-based coverage said "covered" about scripts that only had smoke references, and the single-location scan missed entire suites under `tests/skills/` (#254). The three-location census produced an honest residual — 7 gaps across 62 scripts (#256) — that could be spun off as issues instead of lurking.
 
