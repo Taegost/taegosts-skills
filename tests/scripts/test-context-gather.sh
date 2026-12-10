@@ -316,10 +316,12 @@ d = json.load(open(sys.argv[1]))
 assert d["unpushed_count"] == 2, d["unpushed_count"]
 assert d["current_branch"] == "main", d["current_branch"]
 '
-# Addition beyond the plan scenario text (flagged): the same fixture has a
-# pushed origin/main, so it also pins the default-branch strip behavior
-# (origin/main -> "main") instead of the no-origin fallback.
-assert_json "default_branch resolves origin/main and strips to main (addition)" '
+# Addition beyond the plan scenario text (flagged): git-default-branch.sh
+# succeeds with empty stdout (it sets DEFAULT_BRANCH internally, which this
+# suite does not export into the child env), so default_branch_raw is empty
+# after the origin/ strip no-ops and the -z fallback fires — this pins the
+# empty-output fallback (context-gather.sh:55-57 -> "main"), not the strip.
+assert_json "default_branch falls back to main on empty helper output (addition)" '
 import json, sys
 d = json.load(open(sys.argv[1]))
 assert d["default_branch"] == "main", d["default_branch"]
