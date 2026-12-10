@@ -2,6 +2,7 @@
 title: "fix: Behavioral test suites for context-gather, locate-plan, and run-shellcheck"
 type: fix
 date: 2026-12-09
+status: completed
 ---
 
 # fix: Behavioral test suites for context-gather, locate-plan, and run-shellcheck
