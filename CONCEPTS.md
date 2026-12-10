@@ -141,3 +141,25 @@ The explicit, reasoned list of locations where retired vocabulary may legitimate
 ## Weight-bearing
 
 The classification for a learning that defines standards or documents machinery that skills and verifiers consume, obligating live-prose updates when that machinery changes. Contrast a troubleshooting learning, whose retired-vocabulary quotes are diagnostic data: it stays untouched and is recorded as sanctioned residue instead.
+
+## PATH shim
+
+An executable stand-in for an external tool, placed first on the test invocation's PATH so a suite does not depend on the real tool's presence, authentication, or version.
+
+The shim logs every argument it receives to a file, and its stdout and exit code are configured per scenario through environment variables. Its load-bearing rule is emission form: it must emit what the script under test actually consumes — the post-filter scalar when the filtered command is what the script captures — not the raw upstream tool output, or the script's literal comparisons fail every scenario and the failure reads as a script bug rather than a fixture bug.
+
+## Characterization assertion
+
+An assertion that pins a script's observed behavior where it diverges from the documented contract, citing the defect issue at the assertion site and stating the flip condition.
+
+Used when a tests-only change cannot fix the product code: the suite lands green on observed behavior, and CI — not anyone's memory — trips when a behavior-changing fix lands, forcing the assertion to flip to the documented contract in the same change that fixes the defect. A fix that only corrects documentation (the runtime behavior already matches the asserted payload) leaves CI green; the assertion comment's flip rides along manually in that fix.
+
+## Self-anchoring script
+
+A script that resolves the paths it operates on from its own file location rather than the working directory. Distinct from the review Anchor, which is a confidence step on a ladder — this sense is about path derivation.
+
+Behavioral consequence for testing: the script must be exercised through a copy placed inside the fabricated tree it should anchor to, positioned outside every subtree it scans so its scan branches stay reachable and its own copy is never self-discovered. A self-anchoring script that instead resolves real repo assets (companion helpers) is run in place, not copied.
+
+## Smoke reference
+
+A mention of a script by name in a fleet-wide help-output test. It exercises no script behavior and is therefore non-evidence in a behavioral-coverage census, as is a fixture-string mention — a name occurring inside test fixture data. A behavioral-coverage count treats dedicated suites as the only evidence, and enumerates every suite location so single-directory scans do not miss whole test trees.
