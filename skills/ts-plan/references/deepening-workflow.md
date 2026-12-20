@@ -217,9 +217,9 @@ When presenting findings from multiple agents targeting the same section, presen
 
 After all agents have been reviewed, carry only the accepted findings forward to 5.3.7.
 
-If the user accepted no findings, report "No findings accepted — plan unchanged." Then proceed directly to Phase 5.4 (skip document-review and synthesis — the plan was not modified). This interactive-mode-only skip does not apply in auto mode; auto mode always proceeds through 5.3.7 and 5.3.8. No explicit scratch cleanup needed — `$SCRATCH_DIR` is OS temp and will be cleaned up by the OS; leaving it in place preserves the rejected agent artifacts for debugging.
+If the user accepted no findings, report "No findings accepted — plan unchanged." Then proceed directly to Phase 5.3.9, skipping synthesis — the plan was not modified, so the 5.3.8 settle gate has no new mutations beyond the initial write already validated at 5.2. This interactive-mode-only skip does not apply in auto mode; auto mode always proceeds through 5.3.7. No explicit scratch cleanup needed — `$SCRATCH_DIR` is OS temp and will be cleaned up by the OS; leaving it in place preserves the rejected agent artifacts for debugging.
 
-If findings were accepted and the plan was modified, proceed through 5.3.7 and 5.3.8 as normal — document-review acts as a quality gate on the changes.
+If findings were accepted and the plan was modified, proceed through 5.3.7 (synthesis) as normal, then final checks (5.3.8) and the post-generation menu (5.3.9).
 
 ## 5.3.7 Synthesize and Update the Plan
 

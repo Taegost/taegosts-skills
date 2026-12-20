@@ -618,30 +618,28 @@ After writing the plan file, automatically evaluate whether the plan needs stren
 
 When deepening is warranted, read `references/deepening-workflow.md` for the full execution procedure (5.3.3–5.3.7), then return here for 5.3.8.
 
-##### 5.3.8–5.4 Document Review, Final Checks, and Post-Generation Options
+##### 5.3.8–5.3.9 Final Checks and Post-Generation Options
 
-**STOP. Load `references/plan-handoff.md` now before continuing.** It carries the full instructions for 5.3.8 (document review), 5.3.9 (final checks and cleanup), and 5.4 (post-generation handoff, including Issue Creation branching). **This load is non-optional** — without it, the agent renders the post-generation menu, captures the user's selection, and stops without firing the routed action. Document review at 5.3.8 runs unconditionally regardless of whether the confidence check already ran. The default mode is headless (`mode:headless`) — `safe_auto` fixes apply silently, remaining findings surface contextually above the menu, and a deeper interactive review is opt-in via free-form prompt.
+**STOP. Load `references/plan-handoff.md` now before continuing.** It carries the full instructions for 5.3.8 (final checks and cleanup) and 5.3.9 (post-generation options, including Issue Creation branching). **This load is non-optional** — without it, the agent renders the post-generation menu, captures the user's selection, and stops without firing the routed action.
 
-After document review and final checks, print a one-line summary of the headless review state above the menu, then present the menu. See `references/plan-handoff.md` for menu rendering rules, option visibility logic, and the hint text.
+No document review runs automatically at the end of `ts-plan`. Review is a user-routed step on the post-generation menu: the recommended option launches the full interactive `ts-doc-review` (never `mode:headless`), and selecting it is a terminal handoff — `ts-plan` is done.
 
 **Question:** "Plan ready at `<absolute path to plan>`. What would you like to do next?" (use absolute path so the reference is clickable in modern terminals)
 
 **Options:**
 
-1. **Start `/ts-work`** (recommended) - Begin implementing this plan in the current session
-2. **Run deeper doc review** - Walk through the remaining findings interactively (full ts-doc-review walkthrough)
-3. **Create Issue** - Create a tracked issue from this plan in your configured issue tracker (e.g., GitHub Issues, Linear, Jira)
-4. **Done for now** - Pause; the plan file is saved and can be resumed later
+1. **Run `/ts-doc-review`** (recommended) - Full interactive document review of the plan (coherence, feasibility, scope — complements the confidence check)
+2. **Create Issue** - Create a tracked issue from this plan in your configured issue tracker (e.g., GitHub Issues, Linear, Jira)
+3. **Done for now** - Pause; the plan file is saved and can be resumed later
 
 **Routing.** Act on the user's selection — do not just announce it. Elaborate sub-flows (Issue Creation tracker detection) live in `references/plan-handoff.md`.
 
-- **Start `/ts-work`** — Invoke `ts-work` via the platform's skill-invocation primitive, passing the plan path. Fire the invocation now — do not merely tell the user to type `/ts-work`.
-- **Run deeper doc review** — Re-invoke `ts-doc-review` on the plan path without `mode:headless`. After it returns, re-render this menu with refreshed counts.
-- **Create Issue** — Detect the project tracker from the project instructions already in your context and create the issue from the plan file as described under "Issue Creation" in `references/plan-handoff.md`. After creation, display the issue URL and ask whether to proceed to `/ts-work` via the platform's blocking question tool.
+- **Run `/ts-doc-review`** — Terminal handoff: invoke `ts-doc-review` via the platform's skill-invocation primitive, passing the plan path and no mode argument. Fire the invocation now — do not merely tell the user to type `/ts-doc-review`. `ts-plan` is complete once the invocation fires: do not re-render the menu and do not resume `ts-plan` flow when the review finishes — the review runs standalone and its own terminal question handles next-stage routing.
+- **Create Issue** — Detect the project tracker from the project instructions already in your context and create the issue from the plan file as described under "Issue Creation" in `references/plan-handoff.md`. After creation, display the issue URL and ask whether to proceed to `/ts-doc-review` via the platform's blocking question tool.
 - **Done for now** — Display a brief confirmation that the plan file is saved and end the turn. Do not start follow-up work without an explicit further user prompt.
 
-If the user types free-form prompts targeting the findings (e.g., "review", "walk through", "deep review"), route as if they picked `Run deeper doc review` — fire the skill rather than looping back to the menu. For other free-text revisions, accept the input and loop back to this menu after applying the revision.
+If the user types free-form prompts targeting review (e.g., "review", "walk through", "doc review"), route as if they picked `Run /ts-doc-review` — fire the skill rather than looping back to the menu. For other free-text revisions, accept the input and loop back to this menu after applying the revision.
 
-**Completion check:** This skill is not complete until the post-generation menu above has been presented, the user has selected an action, and the inline routing for that selection has been executed. Presenting the menu and stopping at the user's selection is not completion — fire the routed action.
+**Completion check:** This skill is not complete until the post-generation menu above has been presented, the user has selected an action, and the inline routing for that selection has been executed. Presenting the menu and stopping at the user's selection is not completion — fire the routed action. Firing the terminal `ts-doc-review` handoff satisfies this check; `ts-plan` does not resume afterward.
 
-**Pipeline mode exception:** In LFG or any `disable-model-invocation` context, skip the interactive menu and return control to the caller after the plan file is written, confidence check has run, and `ts-doc-review` has run in headless mode (per `references/plan-handoff.md`).
+**Pipeline mode exception:** In LFG or any `disable-model-invocation` context, skip the interactive menu and return control to the caller after the plan file is written and the confidence check has run. No document review runs in pipeline mode — the caller decides whether and how to review (per `references/plan-handoff.md`).
